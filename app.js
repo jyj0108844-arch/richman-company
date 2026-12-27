@@ -35,6 +35,14 @@
   const isoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   const genId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const DOW_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  /* 한국어 조사 '로/으로' 자동 선택 — 받침이 없거나 ㄹ 받침이면 '로', 그 밖의 받침이면 '으로' */
+  const roJosa = (word) => {
+    const s = String(word == null ? '' : word).trim();
+    const c = s.charCodeAt(s.length - 1);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return '로';
+    const jong = (c - 0xAC00) % 28;
+    return (jong !== 0 && jong !== 8) ? '으로' : '로';
+  };
 
   function fmtTime(iso) {
     if (!iso) return '';
@@ -234,6 +242,17 @@
     ]
   };
 
+  /* 차기 후보 (백로그) — 2026-12-27 대표님이 「벌거벗은 세계사」를 보고 "이런 채널도 좋지 않을까?" → '후보로' 확정 */
+  const BACKLOG_ROOM = {
+    id: 'history', mark: '🏛️', name: '역사·세계사 스토리 (가칭)', short: '역사·세계사', accent: '#c9924a',
+    badge: '백로그 · 차기 후보', status: '차기 후보 (백로그) — 아직 팀·편성·로드맵 미정',
+    role: '「벌거벗은 세계사」형 에버그린 교양·경제사 스토리텔링 — 오일 쇼크 같은 역사적 사건을 빈티지 사진과 AI 시대극 재현으로 풀어내는 채널 후보',
+    desc: 'TV 「벌거벗은 세계사」(오일 쇼크 역사 · 빈티지 사진 스토리텔링)를 보고 대표님이 "나중에 이런 채널도 좋지 않을까?" 하시며 "후보로" 확정하셨습니다. 기존 6개 채널 및 암 리포트 매거진이 궤도에 오른 뒤 착수하는 차기 후보(백로그)입니다.',
+    concept: ['「벌거벗은 세계사」형 에버그린 교양 · 경제사 스토리텔링', '3D 역사 지도 (시대 · 국경 · 사건 동선)', 'AI 시대극 재현 이미지 + 「참고용 AI 재현」 고지', 'pointer_overlay.py 5종 포인터 세트'],
+    safety: ['1차 사료 · 공식 역사 자료 기반 팩트체크 (카더라 · 블로그 · 유튜브 재인용 금지)', 'AI 재현 이미지 고지 · 실제 사료와 구분', '방송 캡처(「벌거벗은 세계사」 등 타 방송 화면) 무단 복사 금지'],
+    timing: '차기 후보(백로그) — 기존 6개 채널 및 암 리포트 매거진 궤도 진입 후 착수. 정식 등록 시 전담팀 지침·편성·로드맵 작성'
+  };
+
   const GATES = [
     { id: 'G-1', name: '팩트·가격·날짜 검증', fail: '구버전 로밍/출구 번호, 가격 미정/출시 예정 누락, 추정 참가비' },
     { id: 'G-2', name: '원문↔화면 싱크 일치', fail: '설명 중 무관 자료사진, 포인터·줌인 좌표 어긋남' },
@@ -400,7 +419,7 @@
   /* ───────────────────────── 2. 상태 · 저장 · Firebase 어댑터 ───────────────────────── */
   let state = { posts: [], events: [], customResources: [] };
   let qcState = { gates: {}, scope: '', fixed: '', unk: '', will: 18, fun: 8.0, use: 8.0 };
-  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' } };
+  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' } };
   const fb = { ready: false, ref: null };
   let storeMode = 'local';
 
@@ -509,7 +528,19 @@
     applyTheme(cur);
   }
 
-  function isUnlocked() { try { return sessionStorage.getItem(LSK.unlocked) === '1'; } catch (e) { return false; } }
+  /* '이 기기에서 계속 유지' — 비밀번호를 한 번 맞추면 localStorage 에 저장해 창·앱을 닫았다 열어도 유지.
+   * 저장값은 현재 비밀번호 해시(데모 모드는 데모 비밀번호 토큰)와 비교하므로
+   * config.js 의 passwordHash 가 바뀌면 자동으로 다시 잠깁니다. */
+  function unlockToken() {
+    if (CFG.passwordHash) return String(CFG.passwordHash).trim().toLowerCase();
+    return CFG.demoPassword ? 'demo:' + CFG.demoPassword : '';
+  }
+  function isUnlocked() {
+    try {
+      const want = unlockToken();
+      return !!want && localStorage.getItem(LSK.unlocked) === want;
+    } catch (e) { return false; }
+  }
   async function verifyPassword(input) {
     if (CFG.passwordHash) return sha256(input) === String(CFG.passwordHash).trim().toLowerCase();
     return !!CFG.demoPassword && input === String(CFG.demoPassword);
@@ -557,6 +588,10 @@
       const hay = [PLANNED_ROOM.name, PLANNED_ROOM.role, PLANNED_ROOM.desc, PLANNED_ROOM.members.join(' '), PLANNED_ROOM.sources.join(' '), PLANNED_ROOM.medicalGates.map((g) => g.join(' ')).join(' '), '신규 기획실', '암 리포트', 'M-1', 'M-2', 'M-3'].join(' ').toLowerCase();
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🎗️', title: '신규 기획실 · ' + PLANNED_ROOM.name, sub: '개설 전 · 1차 공식 출처 100% 인용 · 의료 안전 게이트 M-1~M-3', act: 'go-floor', id: '', floor: 'cancer' });
     }
+    {
+      const hay = [BACKLOG_ROOM.name, BACKLOG_ROOM.role, BACKLOG_ROOM.desc, BACKLOG_ROOM.concept.join(' '), BACKLOG_ROOM.safety.join(' '), '차기 후보', '백로그', '역사', '세계사', '경제사', '오일 쇼크'].join(' ').toLowerCase();
+      if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🏛️', title: '차기 후보 · ' + BACKLOG_ROOM.name, sub: '백로그 · 「벌거벗은 세계사」형 교양·경제사 스토리텔링', act: 'go-floor', id: '', floor: 'history' });
+    }
     FLOORS.forEach((f) => {
       const hay = [f.id, f.name, f.role, f.desc, f.members.join(' '), f.duties.join(' '), f.cadence].join(' ').toLowerCase();
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🏛️', title: `${f.id} ${f.name}`, sub: f.role, act: 'go-channel', id: f.channels[0] === 'all' ? 'all' : f.channels[0], floor: f.id });
@@ -598,7 +633,7 @@
     const map = {};
     results.forEach((r) => { if (!map[r.group]) { map[r.group] = []; groups.push(r.group); } map[r.group].push(r); });
     box.innerHTML = groups.map((g) => `<div class="sr-group">${esc(g)}</div>` + map[g].slice(0, 6).map((r) =>
-      `<button class="sr" data-act="${r.act}" data-id="${esc(r.id)}" ${r.cat ? `data-cat="${esc(r.cat)}"` : ''}>
+      `<button class="sr" data-act="${r.act}" data-id="${esc(r.id)}" ${r.cat ? `data-cat="${esc(r.cat)}"` : ''} ${r.floor ? `data-floor="${esc(r.floor)}"` : ''}>
          <span class="sr-ico">${r.icon}</span><span class="sr-txt"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span>
        </button>`).join('')).join('');
     box.classList.remove('hidden');
@@ -750,6 +785,13 @@
           <div class="fm-foot"><span>기존 6개 채널 안정화 후 가동</span><span>열기 →</span></div>
         </button>
       </div>
+      <div class="floor-mini backlog" style="--c:${BACKLOG_ROOM.accent}">
+        <button class="fm-open" data-act="go-floor" data-floor="history" aria-label="차기 후보 역사·세계사 스토리 열기">
+          <div class="fm-top"><span class="fm-num">후보</span><span class="fm-name">${BACKLOG_ROOM.mark} 역사·세계사</span></div>
+          <div class="fm-role">차기 후보(백로그) · 「벌거벗은 세계사」형 교양·경제사 스토리텔링</div>
+          <div class="fm-foot"><span>암 리포트 궤도 진입 후 착수</span><span>열기 →</span></div>
+        </button>
+      </div>
     </div>`;
 
     const feed = `<div class="feed card" style="padding:4px 6px">${posts.slice(0, 7).map((p) => {
@@ -879,12 +921,36 @@
     </section>`;
   }
 
+  function renderBacklogCard() {
+    const p = BACKLOG_ROOM;
+    const open = !!ui.floorOpen.history;
+    return `<section class="floor card planned backlog" id="floor-history" style="--c:${p.accent}">
+      <button class="floor-head" data-act="floor" data-floor="history">
+        <div class="floor-num">후보</div>
+        <div class="floor-main">
+          <div class="floor-name">${p.mark} ${esc(p.name)} <span class="chip" style="--c:${p.accent}">${esc(p.badge)}</span></div>
+          <div class="floor-role">${esc(p.role)}</div>
+          <div class="floor-tags"><span class="mini-tag">3D 역사 지도</span><span class="mini-tag">AI 시대극 재현 이미지</span><span class="mini-tag">포인터 5종 세트</span><span class="mini-tag">기존 6개 채널 · 암 리포트 궤도 진입 후 착수</span></div>
+        </div>
+        <div class="floor-side"><span>차기 후보</span><span class="chev">${open ? '▲' : '▼'}</span></div>
+      </button>
+      ${open ? `<div class="floor-body">
+        <p class="floor-desc">${esc(p.desc)}</p>
+        <div class="kv-grid">
+          <div class="kv"><div class="kv-k">컨셉</div><div class="kv-v"><ul>${p.concept.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></div>
+          <div class="kv"><div class="kv-k">상태 · 착수 시점</div><div class="kv-v"><b>${esc(p.status)}</b><br>${esc(p.timing)}</div></div>
+        </div>
+        <div class="stop-card" style="margin-top:10px"><b>안전선 · 팩트체크 원칙</b>${p.safety.map((s) => `<div>· ${esc(s)}</div>`).join('')}</div>
+      </div>` : ''}
+    </section>`;
+  }
+
   function renderFloors() {
     return `
       <div class="page-head">
-        <div><h1>🏢 7F 사옥 · 채널</h1><p>7층부터 1층까지 — 층을 누르면 역할 · 담당 AI · 진행 작업 · 발행 주기 · 유튜브 링크가 펼쳐집니다. 맨 아래에는 <b>신규 기획실</b>이 있습니다.</p></div>
+        <div><h1>🏢 7F 사옥 · 채널</h1><p>7층부터 1층까지 — 층을 누르면 역할 · 담당 AI · 진행 작업 · 발행 주기 · 유튜브 링크가 펼쳐집니다. 맨 아래에는 <b>신규 기획실</b>과 <b>차기 후보(백로그)</b>가 있습니다.</p></div>
       </div>
-      <div class="floor-list">${FLOORS.map(renderFloorCard).join('')}${renderPlannedCard()}</div>
+      <div class="floor-list">${FLOORS.map(renderFloorCard).join('')}${renderPlannedCard()}${renderBacklogCard()}</div>
       <section class="sec">
         <div class="sec-head"><div><h2>📜 전 채널 공통 절대 원칙</h2><div class="sec-sub">6개 채널 전부에 적용되는 기준</div></div></div>
         <div class="principle-grid">
@@ -904,6 +970,7 @@
   function postCard(p) {
     const ch = chInfo(p.channel), st = STATUS[p.status] || { c: '#8b97ad' }, kd = KINDS[p.kind] || '#8b97ad';
     const next = st.next || '진행';
+    const nextJosa = roJosa(next);
     return `<article class="post card ${p.pinned ? 'pinned' : ''}" style="--st:${st.c}">
       <div class="post-top">
         ${p.pinned ? '<span class="pin" title="상단 고정">📌</span>' : ''}
@@ -917,7 +984,7 @@
       <div class="post-foot">
         <span class="who">${authorAvatar(p.author)}${(p.comments && p.comments.length) ? ` · 💬 ${p.comments.length}` : ''}</span>
         <span class="post-btns">
-          <button class="btn sm ghost" data-act="advance" data-id="${p.id}" title="상태를 다음 단계로">${esc(next)}로 →</button>
+          <button class="btn sm ghost" data-act="advance" data-id="${p.id}" title="상태를 다음 단계로">${esc(next)}${nextJosa} →</button>
           <button class="btn sm" data-act="open-post" data-id="${p.id}">열기</button>
         </span>
       </div>
@@ -926,7 +993,7 @@
 
   function renderBoard() {
     const f = ui.board;
-    const base = state.posts.filter((p) => (!f.author || p.author === f.author) && (!f.channel || p.channel === f.channel));
+    const base = state.posts.filter((p) => (!f.author || p.author === f.author) && (!f.channel || p.channel === f.channel) && (!f.floor || p.floor === f.floor));
     const counts = { all: base.length };
     STATUSES.forEach((s) => { counts[s] = base.filter((p) => p.status === s).length; });
     let list = sortedPosts(f.status ? base.filter((p) => p.status === f.status) : base);
@@ -952,7 +1019,8 @@
         <div class="filter-line"><label>작성자</label><div class="seg-row">${authorHtml}</div></div>
         <div class="filter-line"><label>채널</label>
           <select class="select" id="boardChannel" aria-label="채널 필터">${chOpts}</select>
-          ${(f.status || f.author || f.channel) ? `<button class="btn sm ghost" data-act="f-clear">필터 초기화</button>` : ''}
+          ${f.floor ? `<span class="chip" style="--c:#e3b654">🏢 ${esc(f.floor)} 게시물만</span>` : ''}
+          ${(f.status || f.author || f.channel || f.floor) ? `<button class="btn sm ghost" data-act="f-clear">필터 초기화</button>` : ''}
           <span class="dim" style="font-size:12px;margin-left:auto">${list.length}건 표시</span>
         </div>
       </div>
@@ -1407,6 +1475,7 @@
     switch (act) {
       case 'theme': toggleTheme(); break;
       case 'lock':
+        try { localStorage.removeItem(LSK.unlocked); } catch (err) {}
         try { sessionStorage.removeItem(LSK.unlocked); } catch (err) {}
         showLock(); break;
       case 'tab': {
@@ -1427,8 +1496,7 @@
         setTimeout(() => { const el = document.getElementById('floor-' + t.dataset.floor); if (el) el.scrollIntoView({ block: 'nearest' }); }, 0);
         break;
       case 'board-floor':
-        ui.board = { status: '', author: '', channel: floorInfo(t.dataset.floor).channels[0] === 'all' ? '' : floorInfo(t.dataset.floor).channels[0] };
-        if (t.dataset.floor === '7F' || t.dataset.floor === '6F') { ui.board.channel = ''; }
+        ui.board = { status: '', author: '', channel: '', floor: t.dataset.floor };
         switchTab('board'); break;
       case 'open-post': closeSearch(); openPostModal(id); break;
       case 'new-post': newPostModal(); break;
@@ -1459,7 +1527,7 @@
       }
       case 'f-status': ui.board.status = t.dataset.v; render(true); break;
       case 'f-author': ui.board.author = t.dataset.v; render(true); break;
-      case 'f-clear': ui.board = { status: '', author: '', channel: '' }; render(true); break;
+      case 'f-clear': ui.board = { status: '', author: '', channel: '', floor: '' }; render(true); break;
       case 'cal-prev': ui.cal.m--; if (ui.cal.m < 0) { ui.cal.m = 11; ui.cal.y--; } render(true); break;
       case 'cal-next': ui.cal.m++; if (ui.cal.m > 11) { ui.cal.m = 0; ui.cal.y++; } render(true); break;
       case 'cal-today': { const n = new Date(); ui.cal.y = n.getFullYear(); ui.cal.m = n.getMonth(); ui.cal.sel = isoDate(n); render(true); break; }
@@ -1527,6 +1595,13 @@
   document.addEventListener('focusin', (e) => { if (e.target && e.target.id === 'globalSearch' && e.target.value.trim()) renderSearchDropdown(); });
 
   /* ───────────────────────── 17. 잠금 폼 ───────────────────────── */
+  function syncSearchPlaceholder() {
+    const s = $('#globalSearch'); if (!s) return;
+    s.placeholder = window.innerWidth <= 380 ? '게시물·채널·자료실'
+      : window.innerWidth <= 560 ? '게시물·채널·자료실 검색'
+      : '게시물 · 채널 · 자료실 · QC · 일정 통합 검색';
+  }
+
   function bindLock() {
     $('#lockLogo').innerHTML = logoSvg('lock');
     $('#mbrandMark').innerHTML = logoSvg('mobile');
@@ -1536,7 +1611,7 @@
       const input = $('#lockInput').value;
       const ok = await verifyPassword(input);
       if (ok) {
-        try { sessionStorage.setItem(LSK.unlocked, '1'); } catch (e) {}
+        try { localStorage.setItem(LSK.unlocked, unlockToken()); } catch (e) {}
         $('#lockErr').textContent = '';
         showApp();
       } else {
@@ -1554,6 +1629,8 @@
     try { theme = localStorage.getItem(LSK.theme) || 'dark'; } catch (e) {}
     applyTheme(theme);
     bindLock();
+    syncSearchPlaceholder();
+    window.addEventListener('resize', syncSearchPlaceholder);
     loadLocal();
     loadQC();
     // 첫 진입 기본 날짜 = 오늘
