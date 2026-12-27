@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>리치맨 컴퍼니 · 7F 사옥 보드</title>
+<meta name="description" content="리치맨 컴퍼니 — 7F 사옥 보드. 6개 채널 전담팀 · 공유 게시판 · 발행 캘린더 · 독립 QC · 24인 시사회 · 자료실을 한곳에서.">
+<meta name="theme-color" content="#0a0f1a">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='17' fill='%23e3b654'/%3E%3Crect x='19' y='12' width='26' height='40' rx='3' fill='%23141b2c'/%3E%3Cpath d='M19 17.7h26M19 23.4h26M19 29.1h26M19 34.8h26M19 40.5h26M19 46.2h26' stroke='%23f4d586' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="dark">
+
+<!-- ───────────── 잠금 화면 ───────────── -->
+<div id="lock">
+  <div class="lock-card" id="lockCard">
+    <button class="lock-theme" data-act="theme" title="다크/화이트 전환" aria-label="테마 전환">🌙</button>
+    <div class="lock-logo" id="lockLogo"></div>
+    <div class="lock-brand">리치맨 컴퍼니</div>
+    <div class="lock-sub">RICHMAN COMPANY · 7F HQ BOARD</div>
+    <p class="lock-desc">우리끼리만 쓰는 전용 공간입니다.<br>비밀번호를 입력해 주세요.</p>
+    <form id="lockForm" autocomplete="off">
+      <input id="lockInput" type="password" inputmode="numeric" autocomplete="off" placeholder="비밀번호" aria-label="비밀번호">
+      <button class="btn primary lg" type="submit">입장하기</button>
+    </form>
+    <div class="lock-err" id="lockErr"></div>
+    <div class="lock-hint" id="lockHint"></div>
+    <div class="lock-floorline" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<!-- ───────────── 앱 ───────────── -->
+<div id="app" class="hidden">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><span class="brand-mark" id="mbrandMark"></span><span class="mb-name">리치맨 컴퍼니</span></div>
+      <div class="searchbox">
+        <span class="s-icon" aria-hidden="true">🔍</span>
+        <input id="globalSearch" type="search" placeholder="게시물 · 채널 · 자료실 · QC · 일정 통합 검색" autocomplete="off" aria-label="통합 검색">
+        <kbd>/</kbd>
+        <div id="searchResults" class="search-results hidden"></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" data-act="theme" title="다크/화이트 전환" aria-label="테마 전환">🌙</button>
+        <button class="icon-btn" data-act="lock" title="잠금" aria-label="잠금">🔒</button>
+      </div>
+    </header>
+    <main class="view" id="view"></main>
+  </div>
+  <nav class="bottomnav" id="bottomnav" aria-label="메뉴"></nav>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
