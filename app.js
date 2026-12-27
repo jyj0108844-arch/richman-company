@@ -242,16 +242,38 @@
     ]
   };
 
-  /* 차기 후보 (백로그) — 2026-12-27 대표님이 「벌거벗은 세계사」를 보고 "이런 채널도 좋지 않을까?" → '후보로' 확정 */
-  const BACKLOG_ROOM = {
-    id: 'history', mark: '🏛️', name: '역사·세계사 스토리 (가칭)', short: '역사·세계사', accent: '#c9924a',
-    badge: '백로그 · 차기 후보', status: '차기 후보 (백로그) — 아직 팀·편성·로드맵 미정',
-    role: '「벌거벗은 세계사」형 에버그린 교양·경제사 스토리텔링 — 오일 쇼크 같은 역사적 사건을 빈티지 사진과 AI 시대극 재현으로 풀어내는 채널 후보',
-    desc: 'TV 「벌거벗은 세계사」(오일 쇼크 역사 · 빈티지 사진 스토리텔링)를 보고 대표님이 "나중에 이런 채널도 좋지 않을까?" 하시며 "후보로" 확정하셨습니다. 기존 6개 채널 및 암 리포트 매거진이 궤도에 오른 뒤 착수하는 차기 후보(백로그)입니다.',
-    concept: ['「벌거벗은 세계사」형 에버그린 교양 · 경제사 스토리텔링', '3D 역사 지도 (시대 · 국경 · 사건 동선)', 'AI 시대극 재현 이미지 + 「참고용 AI 재현」 고지', 'pointer_overlay.py 5종 포인터 세트'],
-    safety: ['1차 사료 · 공식 역사 자료 기반 팩트체크 (카더라 · 블로그 · 유튜브 재인용 금지)', 'AI 재현 이미지 고지 · 실제 사료와 구분', '방송 캡처(「벌거벗은 세계사」 등 타 방송 화면) 무단 복사 금지'],
-    timing: '차기 후보(백로그) — 기존 6개 채널 및 암 리포트 매거진 궤도 진입 후 착수. 정식 등록 시 전담팀 지침·편성·로드맵 작성'
-  };
+  /* 차기 후보 (백로그) — 2026-12-27 등록
+   *  · 역사·세계사: 대표님이 「벌거벗은 세계사」를 보고 "이런 채널도 좋지 않을까?" → '후보로' 확정
+   *  · 글로벌 바이크 매거진: 대표님이 기획안을 확정해 차기 후보로 등록 */
+  const BACKLOG_ROOMS = [
+    {
+      id: 'history', mark: '🏛️', name: '역사·세계사 스토리 (가칭)', short: '역사·세계사', accent: '#c9924a',
+      badge: '백로그 · 차기 후보', status: '차기 후보 (백로그) — 아직 팀·편성·로드맵 미정',
+      tagline: '「벌거벗은 세계사」형 에버그린 교양·경제사 스토리텔링',
+      role: '「벌거벗은 세계사」형 에버그린 교양·경제사 스토리텔링 — 오일 쇼크 같은 역사적 사건을 빈티지 사진과 AI 시대극 재현으로 풀어내는 채널 후보',
+      desc: 'TV 「벌거벗은 세계사」(오일 쇼크 역사 · 빈티지 사진 스토리텔링)를 보고 대표님이 "나중에 이런 채널도 좋지 않을까?" 하시며 "후보로" 확정하셨습니다. 기존 6개 채널 및 암 리포트 매거진이 궤도에 오른 뒤 착수하는 차기 후보(백로그)입니다.',
+      concept: ['「벌거벗은 세계사」형 에버그린 교양 · 경제사 스토리텔링', '3D 역사 지도 (시대 · 국경 · 사건 동선)', 'AI 시대극 재현 이미지 + 「참고용 AI 재현」 고지', 'pointer_overlay.py 5종 포인터 세트'],
+      strength: [], safety: ['1차 사료 · 공식 역사 자료 기반 팩트체크 (카더라 · 블로그 · 유튜브 재인용 금지)', 'AI 재현 이미지 고지 · 실제 사료와 구분', '방송 캡처(「벌거벗은 세계사」 등 타 방송 화면) 무단 복사 금지'],
+      timing: '차기 후보(백로그) — 기존 6개 채널 및 암 리포트 매거진 궤도 진입 후 착수. 정식 등록 시 전담팀 지침·편성·로드맵 작성',
+      tags: ['차기 후보(백로그)', '기존 6개 채널 · 암 리포트 궤도 진입 후 착수', '정식 등록 시 전담팀 지침 작성'],
+      numLabel: '후보', sideLabel: '차기 후보',
+      homeRole: '차기 후보(백로그) · 「벌거벗은 세계사」형 교양·경제사 스토리텔링', homeFoot: '암 리포트 궤도 진입 후 착수'
+    },
+    {
+      id: 'bike', mark: '🏍️', name: '바즐모 / 바즐사 (가칭 · 신설 추진)', short: '바즐모 / 바즐사', accent: '#c65d3b',
+      badge: '신설 추진 · 겨울 런칭', numLabel: '신설', sideLabel: '신설 추진',
+      tags: ['신설 추진 · 겨울 런칭', '전담팀 전략지침 v1.0 제정', '바이크 안전 게이트 B-1~B-3'],
+      status: '신설 추진 · 겨울 런칭 준비 (YouTube 채널 개설은 대표님 로그인·확인 후)',
+      tagline: '글로벌 바이크 매거진 — 이름 후보 바즐모 / 바즐사',
+      role: '글로벌 바이크 매거진 기획안 — 글로벌·중국 신차 제원·가격(미정/출시 예정)·기술력 해설 + MotoGP/WSBK 경기 매거진 + AI 퍼포먼스 화보/콘셉트 영상 + 실전 라이더 정보. 이름 후보: 바즐모(바이크를 즐기는 모임 · 추천) / 바즐사(바이크를 즐기는 사람들)',
+      desc: '"글로벌 바이크 매거진" 기획안으로 등록한 뒤 대표님이 "이 채널은 바로 시작해도 좋을 것 같아. 지금 겨울 시즌이라서 바이크를 못 타니까"라며 신설 추진 · 겨울 런칭으로 결정하셨습니다. 2026-12-27 「바즐모_전담팀_통합전략지침 v1.0」(documents/바즐모_전담팀_통합전략지침.md)이 제정됐습니다 — 6개 전담 파트, 바이크 특화 안전 게이트 B-1~B-3, 겨울 비수기 1~3호 라인업(글로벌·중국 신차 매거진 → 겨울 장기 보관·엔진오일·체인 자가 정비 + 타이어 지점·할인 → 봄 개막 동호회 투어 코스 3D 지도). 채널 이름 후보는 바즐모(바이크를 즐기는 모임 · 추천) / 바즐사(바이크를 즐기는 사람들)입니다. (※ 동호회 정식 표기는 "바즐모")',
+      concept: ['글로벌·중국 신차 제원·가격(미정/출시 예정)·기술력 해설', 'MotoGP / WSBK 경기 매거진', 'AI 퍼포먼스 화보 · 콘셉트 영상', '실전 라이더 정보 — 엔진오일 자가 정비 · 타이어/부품 브랜드 지점·할인 · 동호회 투어 코스·포토스팟·바이크 카페·주차 정보'],
+      strength: ['러닝팝 매거진 포맷 재활용', '같이가자 여행 3D 지도 · pointer_overlay.py 그대로 재활용', '바즐모 등 라이더 동호회 초기 구독자 시드 확보', '전담팀 통합 전략지침 v1.0 제정 (documents/바즐모_전담팀_통합전략지침.md) — 6개 전담 파트 + B-1~B-3 안전 게이트'],
+      safety: ['B-1 실차 제원·가격·할인은 제조사·공식 판매처 1차 출처 기준 (미정/출시 예정 · 조회 기준일 명시)', 'B-2 AI 퍼포먼스/가상 영상은 「AI 재현/콘셉트」 고지', 'B-3 정비·투어 안전 고지: 시동 정지·열 식힘·보호장구 착용·폐오일 적법 처리·전문점 점검 권장 · 도로/주차 정보는 현장 규정 및 변동 가능성 안내'],
+      timing: '겨울 비수기 런칭 준비 — 제1호 글로벌·중국 신차 매거진 / 제2호 겨울 장기 보관·엔진오일·체인 자가 정비 + 타이어 지점·할인 / 제3호 봄 개막 동호회 투어 코스(3D 지도)',
+      homeRole: '신설 추진 · 겨울 런칭 — 글로벌 바이크 매거진 (이름 후보 바즐모 / 바즐사)', homeFoot: '겨울 시즌 런칭 준비 중'
+    }
+  ];
 
   const GATES = [
     { id: 'G-1', name: '팩트·가격·날짜 검증', fail: '구버전 로밍/출구 번호, 가격 미정/출시 예정 누락, 추정 참가비' },
@@ -588,10 +610,11 @@
       const hay = [PLANNED_ROOM.name, PLANNED_ROOM.role, PLANNED_ROOM.desc, PLANNED_ROOM.members.join(' '), PLANNED_ROOM.sources.join(' '), PLANNED_ROOM.medicalGates.map((g) => g.join(' ')).join(' '), '신규 기획실', '암 리포트', 'M-1', 'M-2', 'M-3'].join(' ').toLowerCase();
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🎗️', title: '신규 기획실 · ' + PLANNED_ROOM.name, sub: '개설 전 · 1차 공식 출처 100% 인용 · 의료 안전 게이트 M-1~M-3', act: 'go-floor', id: '', floor: 'cancer' });
     }
-    {
-      const hay = [BACKLOG_ROOM.name, BACKLOG_ROOM.role, BACKLOG_ROOM.desc, BACKLOG_ROOM.concept.join(' '), BACKLOG_ROOM.safety.join(' '), '차기 후보', '백로그', '역사', '세계사', '경제사', '오일 쇼크'].join(' ').toLowerCase();
-      if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🏛️', title: '차기 후보 · ' + BACKLOG_ROOM.name, sub: '백로그 · 「벌거벗은 세계사」형 교양·경제사 스토리텔링', act: 'go-floor', id: '', floor: 'history' });
-    }
+    BACKLOG_ROOMS.forEach((p) => {
+      const extra = p.id === 'history' ? ['역사', '세계사', '경제사', '오일 쇼크'] : ['글로벌 바이크 매거진', '바이크', '오토바이', '바즐모', '바즐사', 'MotoGP', 'WSBK', '라이더', '신차'];
+      const hay = [p.name, p.role, p.desc, p.concept.join(' '), p.safety.join(' '), (p.strength || []).join(' '), p.homeRole, '차기 후보', '백로그'].concat(extra).join(' ').toLowerCase();
+      if (hay.includes(s)) out.push({ group: '채널 · 층', icon: p.mark, title: (p.id === 'bike' ? p.name : '차기 후보 · ' + p.name), sub: (p.id === 'bike' ? '신설 추진 · 겨울 런칭 · ' : '백로그 · ') + p.tagline, act: 'go-floor', id: '', floor: p.id });
+    });
     FLOORS.forEach((f) => {
       const hay = [f.id, f.name, f.role, f.desc, f.members.join(' '), f.duties.join(' '), f.cadence].join(' ').toLowerCase();
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🏛️', title: `${f.id} ${f.name}`, sub: f.role, act: 'go-channel', id: f.channels[0] === 'all' ? 'all' : f.channels[0], floor: f.id });
@@ -785,13 +808,13 @@
           <div class="fm-foot"><span>기존 6개 채널 안정화 후 가동</span><span>열기 →</span></div>
         </button>
       </div>
-      <div class="floor-mini backlog" style="--c:${BACKLOG_ROOM.accent}">
-        <button class="fm-open" data-act="go-floor" data-floor="history" aria-label="차기 후보 역사·세계사 스토리 열기">
-          <div class="fm-top"><span class="fm-num">후보</span><span class="fm-name">${BACKLOG_ROOM.mark} 역사·세계사</span></div>
-          <div class="fm-role">차기 후보(백로그) · 「벌거벗은 세계사」형 교양·경제사 스토리텔링</div>
-          <div class="fm-foot"><span>암 리포트 궤도 진입 후 착수</span><span>열기 →</span></div>
+      ${BACKLOG_ROOMS.map((p) => `<div class="floor-mini backlog" style="--c:${p.accent}">
+        <button class="fm-open" data-act="go-floor" data-floor="${p.id}" aria-label="${esc(p.name)} 열기">
+          <div class="fm-top"><span class="fm-num">${esc(p.numLabel)}</span><span class="fm-name">${p.mark} ${esc(p.short)}</span></div>
+          <div class="fm-role">${esc(p.homeRole)}</div>
+          <div class="fm-foot"><span>${esc(p.homeFoot)}</span><span>열기 →</span></div>
         </button>
-      </div>
+      </div>`).join('')}
     </div>`;
 
     const feed = `<div class="feed card" style="padding:4px 6px">${posts.slice(0, 7).map((p) => {
@@ -921,18 +944,17 @@
     </section>`;
   }
 
-  function renderBacklogCard() {
-    const p = BACKLOG_ROOM;
-    const open = !!ui.floorOpen.history;
-    return `<section class="floor card planned backlog" id="floor-history" style="--c:${p.accent}">
-      <button class="floor-head" data-act="floor" data-floor="history">
-        <div class="floor-num">후보</div>
+  function renderBacklogCard(p) {
+    const open = !!ui.floorOpen[p.id];
+    return `<section class="floor card planned backlog" id="floor-${p.id}" style="--c:${p.accent}">
+      <button class="floor-head" data-act="floor" data-floor="${p.id}">
+        <div class="floor-num">${esc(p.numLabel)}</div>
         <div class="floor-main">
           <div class="floor-name">${p.mark} ${esc(p.name)} <span class="chip" style="--c:${p.accent}">${esc(p.badge)}</span></div>
           <div class="floor-role">${esc(p.role)}</div>
-          <div class="floor-tags"><span class="mini-tag">3D 역사 지도</span><span class="mini-tag">AI 시대극 재현 이미지</span><span class="mini-tag">포인터 5종 세트</span><span class="mini-tag">기존 6개 채널 · 암 리포트 궤도 진입 후 착수</span></div>
+          <div class="floor-tags">${p.tags.map((t) => `<span class="mini-tag">${esc(t)}</span>`).join('')}</div>
         </div>
-        <div class="floor-side"><span>차기 후보</span><span class="chev">${open ? '▲' : '▼'}</span></div>
+        <div class="floor-side"><span>${esc(p.sideLabel)}</span><span class="chev">${open ? '▲' : '▼'}</span></div>
       </button>
       ${open ? `<div class="floor-body">
         <p class="floor-desc">${esc(p.desc)}</p>
@@ -940,7 +962,8 @@
           <div class="kv"><div class="kv-k">컨셉</div><div class="kv-v"><ul>${p.concept.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></div>
           <div class="kv"><div class="kv-k">상태 · 착수 시점</div><div class="kv-v"><b>${esc(p.status)}</b><br>${esc(p.timing)}</div></div>
         </div>
-        <div class="stop-card" style="margin-top:10px"><b>안전선 · 팩트체크 원칙</b>${p.safety.map((s) => `<div>· ${esc(s)}</div>`).join('')}</div>
+        ${(p.strength && p.strength.length) ? `<div class="kv" style="margin-top:10px"><div class="kv-k">강점 · 초기 시드</div><div class="kv-v"><ul>${p.strength.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : ''}
+        <div class="stop-card" style="margin-top:10px"><b>안전선 · 팩트체크 원칙</b>${p.safety.map((x) => `<div>· ${esc(x)}</div>`).join('')}</div>
       </div>` : ''}
     </section>`;
   }
@@ -950,7 +973,7 @@
       <div class="page-head">
         <div><h1>🏢 7F 사옥 · 채널</h1><p>7층부터 1층까지 — 층을 누르면 역할 · 담당 AI · 진행 작업 · 발행 주기 · 유튜브 링크가 펼쳐집니다. 맨 아래에는 <b>신규 기획실</b>과 <b>차기 후보(백로그)</b>가 있습니다.</p></div>
       </div>
-      <div class="floor-list">${FLOORS.map(renderFloorCard).join('')}${renderPlannedCard()}${renderBacklogCard()}</div>
+      <div class="floor-list">${FLOORS.map(renderFloorCard).join('')}${renderPlannedCard()}${BACKLOG_ROOMS.map(renderBacklogCard).join('')}</div>
       <section class="sec">
         <div class="sec-head"><div><h2>📜 전 채널 공통 절대 원칙</h2><div class="sec-sub">6개 채널 전부에 적용되는 기준</div></div></div>
         <div class="principle-grid">
