@@ -29,7 +29,12 @@ window.RC_CONFIG = {
    *   projectId: '<project>'
    * },
    */
-  firebase: null,
+  firebase: {
+    apiKey: 'AIzaSyCgRtbhNcS8QNs1ecJ1NoRkOAPpStvd0jo',
+    authDomain: 'richman-company-board.firebaseapp.com',
+    databaseURL: 'https://richman-company-board-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'richman-company-board'
+  },
 
   /* Realtime Database 안에서 이 보드가 쓰는 최상위 노드 */
   dbRoot: 'richman_company_v1',
