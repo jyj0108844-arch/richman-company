@@ -24,7 +24,8 @@
     theme: 'rc_theme',
     author: 'rc_author',
     unlocked: 'rc_unlocked_session',
-    qc: 'rc_qc_v1'
+    qc: 'rc_qc_v1',
+    chatAuthor: 'rc_chat_author'
   };
 
   const $ = (s, r) => (r || document).querySelector(s);
@@ -429,19 +430,38 @@
   ];
   const auInfo = (name) => AUTHORS.find((a) => a.name === name) || { name: name, c: '#8ba0c4', i: String(name || '?').slice(0, 1) };
 
+  /* 회의방 — 작성자(참가자) · 멘션 칩 · 상태 태그 */
+  const CHAT_ACTORS = [
+    { name: '대표님', c: '#e3b654', i: '대' },
+    { name: '김비서', c: '#5aa2ff', i: '비' },
+    { name: '김실장', c: '#9d82f7', i: '실' },
+    { name: '꼼꼼이', c: '#e57ab0', i: '꼼' },
+    { name: '노트북 어사이드', c: '#3fc6b6', i: '노' },
+    { name: '데스크탑 어사이드', c: '#8ba0c4', i: '데' },
+    { name: '클로드', c: '#e08a45', i: '클' }
+  ];
+  const CHAT_MENTIONS = ['@전체', '@김비서', '@김실장', '@꼼꼼이', '@노트북 어사이드', '@데스크탑 어사이드', '@클로드'];
+  const CHAT_STATUS = {
+    '대기': { c: '#8b97ad', next: '전달됨' },
+    '전달됨': { c: '#5aa2ff', next: '완료' },
+    '완료': { c: '#3ecb96', next: '대기' }
+  };
+  const chatActorInfo = (name) => CHAT_ACTORS.find((a) => a.name === name) || { name: name, c: '#8ba0c4', i: String(name || '?').slice(0, 1) };
+
   const TABS = [
     { id: 'home', label: '홈 · 대표실 종합', bn: '홈', ic: '🏛️' },
     { id: 'floors', label: '7F 사옥 · 채널', bn: '사옥', ic: '🏢' },
     { id: 'board', label: '공유 게시판 · 지시', bn: '게시판', ic: '📋' },
+    { id: 'chat', label: '회의방', bn: '회의방', ic: '🗣️' },
     { id: 'calendar', label: '발행 캘린더', bn: '캘린더', ic: '📅' },
     { id: 'qc', label: '독립 QC · 24인 시사회', bn: 'QC', ic: '🛡️' },
     { id: 'resources', label: '자료실 · 문서함', bn: '자료실', ic: '📁' }
   ];
 
   /* ───────────────────────── 2. 상태 · 저장 · Firebase 어댑터 ───────────────────────── */
-  let state = { posts: [], events: [], customResources: [] };
+  let state = { posts: [], events: [], customResources: [], chat: [] };
   let qcState = { gates: {}, scope: '', fixed: '', unk: '', will: 18, fun: 8.0, use: 8.0 };
-  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' } };
+  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' } };
   const fb = { ready: false, ref: null };
   let storeMode = 'local';
 
@@ -452,13 +472,13 @@
       if (raw) {
         const d = JSON.parse(raw);
         if (d && Array.isArray(d.posts)) {
-          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [] };
+          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [] };
           ok = true;
         }
       }
     } catch (e) {}
     if (!ok) {
-      state = { posts: clone(SEED_POSTS), events: [], customResources: [] };
+      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [] };
       saveLocal();
     }
   }
@@ -524,6 +544,13 @@
         if (v) { const list = objToList(v); const j = JSON.stringify(list); if (j !== lastResJson) { lastResJson = j; state.customResources = list; saveLocal(); render(); } }
         else if (firstRes && state.customResources.length) { const obj = {}; state.customResources.forEach((r) => { obj[r.id] = r; }); fb.ref.child('customResources').set(obj).catch(() => {}); }
         firstRes = false;
+      });
+      /* 회의방 — chat/messages 실시간 읽기 (쓰기는 메시지 추가·상태·삭제 시 개별 반영) */
+      let lastChatJson = JSON.stringify(state.chat);
+      fb.ref.child('chat/messages').on('value', (snap) => {
+        const list = objToList(snap.val()).slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+        const j = JSON.stringify(list);
+        if (j !== lastChatJson) { lastChatJson = j; state.chat = list; saveLocal(); if (ui.tab === 'chat') render(true); }
       });
       fb.ref.child('meta').update({ updatedAt: Date.now(), version: CFG.version }).catch(() => {});
       updateModeBadge();
@@ -1280,6 +1307,63 @@
       </div>`;
   }
 
+  /* ───────────────────────── 12-B. 뷰: 회의방 ───────────────────────── */
+  function chatTextHtml(text) {
+    return esc(text).replace(/@(전체|김비서|김실장|꼼꼼이|노트북 어사이드|데스크탑 어사이드|클로드)/g, '<span class="chat-mention">@$1</span>');
+  }
+  function chatMsgHtml(m) {
+    const a = chatActorInfo(m.author);
+    const mine = m.author === ui.chat.actor;
+    const st = CHAT_STATUS[m.status] || CHAT_STATUS['대기'];
+    return `<div class="chat-msg ${mine ? 'mine' : ''}" data-mid="${esc(m.id)}">
+      <div class="chat-bubble-wrap">
+        <div class="chat-who">${mine ? `<b style="color:${a.c}">${esc(m.author)}</b><i class="av" style="--c:${a.c}">${esc(a.i)}</i>` : `<i class="av" style="--c:${a.c}">${esc(a.i)}</i><b style="color:${a.c}">${esc(m.author)}</b>`}</div>
+        <div class="chat-bubble" style="--c:${a.c}">${chatTextHtml(m.text)}</div>
+        <div class="chat-meta">
+          <span class="chat-time">${fmtTime(m.createdAt)}</span>
+          <button class="chat-status" data-act="chat-status" data-id="${esc(m.id)}" style="--c:${st.c}" title="눌러서 상태 변경 (대기 → 전달됨 → 완료)">${esc(m.status || '대기')}</button>
+          <button class="chat-mini" data-act="chat-copy" data-id="${esc(m.id)}" title="메시지 복사" aria-label="메시지 복사">📋</button>
+          <button class="chat-mini danger" data-act="chat-del" data-id="${esc(m.id)}" title="메시지 삭제" aria-label="메시지 삭제">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  function renderChat() {
+    const actor = ui.chat.actor;
+    const actorBtns = CHAT_ACTORS.map((a) => `<button class="seg ${actor === a.name ? 'on' : ''}" data-act="chat-actor" data-v="${esc(a.name)}"><span class="chat-dot" style="background:${a.c}"></span>${esc(a.name)}</button>`).join('');
+    const mentionBtns = CHAT_MENTIONS.map((m) => `<button class="chat-mention-btn" data-act="chat-mention" data-v="${esc(m)}">${esc(m)}</button>`).join('');
+    const msgs = (state.chat || []).slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+    return `
+      <div class="page-head">
+        <div><h1>🏢 회의방</h1><p>대표님과 AI 팀이 7F 회의방에서 지시·보고를 주고받습니다. 메시지는 실시간으로 공유되고, 상태 태그를 눌러 <b>대기 → 전달됨 → 완료</b>로 바꿉니다.</p></div>
+        <div class="page-actions">${msgs.length ? `<button class="btn sm danger" data-act="chat-clear">전체 지우기</button>` : ''}</div>
+      </div>
+      <div class="chat-banner">ℹ️ 외부 AI(꼼꼼이=@muse.ai 메일, 김비서·김실장·어사이드=브리지)는 자동 연동 시 순차 답글이 달립니다.</div>
+      <div class="chat-panel card">
+        <div class="chat-list" id="chatList" aria-live="polite">
+          ${msgs.length ? msgs.map(chatMsgHtml).join('') : `<div class="chat-empty">아직 메시지가 없습니다.<br>아래에서 <b>@멘션</b>을 골라 첫 지시를 남겨 보세요.</div>`}
+        </div>
+        <div class="chat-compose">
+          <div class="chat-row"><span class="chat-lbl">작성자</span><div class="seg-row chat-actors">${actorBtns}</div></div>
+          <div class="chat-row"><span class="chat-lbl">멘션</span><div class="chat-mentions">${mentionBtns}</div></div>
+          <div class="chat-input-row">
+            <textarea class="textarea chat-input" id="chatInput" rows="2" placeholder="메시지 입력 · Enter 전송 / Shift+Enter 줄바꿈" aria-label="메시지 입력"></textarea>
+            <button class="btn primary chat-send" data-act="chat-send">보내기</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  function sendChat() {
+    const txt = String(ui.chat.draft || '').trim();
+    if (!txt) { toast('메시지를 입력해 주세요'); const el = $('#chatInput'); if (el) el.focus(); return; }
+    const m = { id: genId('m'), author: ui.chat.actor || '대표님', text: txt, status: '대기', createdAt: new Date().toISOString() };
+    state.chat = state.chat || []; state.chat.push(m);
+    ui.chat.draft = '';
+    saveLocal(); fbSet('chat/messages/' + m.id, m);
+    render(true); toast('메시지를 보냈어요');
+    const el = $('#chatInput'); if (el) el.focus();
+  }
+
   /* ───────────────────────── 13. 내비게이션 렌더 ───────────────────────── */
   function renderNav() {
     const confirm = state.posts.filter((p) => p.status === '컨펌').length;
@@ -1312,12 +1396,14 @@
   function render(keepScroll) {
     if (!isUnlocked()) return;
     const sy = keepScroll ? window.scrollY : 0;
+    const chatFocused = !!(document.activeElement && document.activeElement.id === 'chatInput');
     renderNav();
     const v = $('#view');
     let html = '';
     switch (ui.tab) {
       case 'floors': html = renderFloors(); break;
       case 'board': html = renderBoard(); break;
+      case 'chat': html = renderChat(); break;
       case 'calendar': html = renderCalendar(); break;
       case 'qc': html = renderQC(); break;
       case 'resources': html = renderResources(); break;
@@ -1326,6 +1412,14 @@
     v.innerHTML = html;
     if (ui.tab === 'board') {
       const sel = $('#boardChannel'); if (sel) sel.addEventListener('change', (e) => { ui.board.channel = e.target.value; render(true); });
+    }
+    if (ui.tab === 'chat') {
+      const ci = $('#chatInput');
+      if (ci) {
+        ci.value = ui.chat.draft || '';
+        if (chatFocused) { ci.focus(); try { ci.setSelectionRange(ci.value.length, ci.value.length); } catch (e) {} }
+      }
+      const cl = $('#chatList'); if (cl) cl.scrollTop = cl.scrollHeight;
     }
     window.scrollTo({ top: sy });
   }
@@ -1591,6 +1685,40 @@
       case 'goto-event': {
         const d = new Date(id + 'T00:00:00'); ui.cal.y = d.getFullYear(); ui.cal.m = d.getMonth(); ui.cal.sel = id; switchTab('calendar'); closeSearch(); break;
       }
+      case 'chat-actor':
+        if (CHAT_ACTORS.some((a) => a.name === t.dataset.v)) {
+          ui.chat.actor = t.dataset.v;
+          try { localStorage.setItem(LSK.chatAuthor, ui.chat.actor); } catch (err) {}
+          render(true);
+        }
+        break;
+      case 'chat-mention': {
+        const inp = $('#chatInput');
+        const cur = (inp ? inp.value : '') || ui.chat.draft || '';
+        const val = t.dataset.v || '';
+        ui.chat.draft = cur + (cur && !/\s$/.test(cur) ? ' ' : '') + val + ' ';
+        if (inp) { inp.value = ui.chat.draft; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {} }
+        break;
+      }
+      case 'chat-send': sendChat(); break;
+      case 'chat-status': {
+        const m = (state.chat || []).find((x) => x.id === id); if (!m) return;
+        const nx = (CHAT_STATUS[m.status] || CHAT_STATUS['대기']).next;
+        m.status = nx; saveLocal(); fbSet('chat/messages/' + m.id, m); toast('상태 → ' + nx); render(true); break;
+      }
+      case 'chat-copy': {
+        const m = (state.chat || []).find((x) => x.id === id); if (m) copyText(`[${m.author}] ${m.text}`, '메시지를 복사했어요'); break;
+      }
+      case 'chat-del': {
+        const m = (state.chat || []).find((x) => x.id === id); if (!m) return;
+        if (!window.confirm('이 메시지를 삭제할까요?' + (m.text ? '\n\n' + String(m.text).slice(0, 80) : ''))) return;
+        state.chat = state.chat.filter((x) => x.id !== id); saveLocal(); fbRemove('chat/messages/' + id); toast('삭제됐어요'); render(true); break;
+      }
+      case 'chat-clear': {
+        if (!(state.chat || []).length) return;
+        if (!window.confirm(`회의방 메시지 ${state.chat.length}개를 모두 지울까요? 되돌릴 수 없습니다.`)) return;
+        state.chat = []; saveLocal(); fbRemove('chat/messages'); toast('모두 지웠어요'); render(true); break;
+      }
       default: break;
     }
   });
@@ -1605,10 +1733,12 @@
       saveQC(); updateQCOutputs();
       return;
     }
+    if (e.target.id === 'chatInput') { ui.chat.draft = e.target.value; return; }
     if (e.target.id === 'globalSearch') renderSearchDropdown();
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.target && e.target.id === 'chatInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(); return; }
     if (e.key === 'Escape') { closeSearch(); if ($('#modalRoot').innerHTML) closeModal(); return; }
     if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) {
       if (isUnlocked()) { e.preventDefault(); const s = $('#globalSearch'); if (s) s.focus(); }
@@ -1656,6 +1786,7 @@
     window.addEventListener('resize', syncSearchPlaceholder);
     loadLocal();
     loadQC();
+    try { const ca = localStorage.getItem(LSK.chatAuthor); if (ca && CHAT_ACTORS.some((a) => a.name === ca)) ui.chat.actor = ca; } catch (e) {}
     // 첫 진입 기본 날짜 = 오늘
     const now = new Date();
     ui.cal.y = now.getFullYear(); ui.cal.m = now.getMonth(); ui.cal.sel = isoDate(now);
