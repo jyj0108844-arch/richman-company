@@ -15,7 +15,7 @@ window.RC_CONFIG = {
 
   /* 잠금 비밀번호 (SHA-256 해시, 소문자 64자리)
    * 배포 전 `python3 tools/set_password.py` 로 만든 값을 붙여넣기 */
-  passwordHash: '0000000000000000000000000000000000000000000000000000000000000000',
+  passwordHash: '83e35ecb553ab49c80d163541253ca5161b6d6e6ebbbac2e77a72a6e90da15d6',
 
   /* 프로토타입 데모 비밀번호 — passwordHash 가 비어 있을 때만 사용됩니다. */
   demoPassword: '',
