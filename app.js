@@ -455,13 +455,14 @@
     { id: 'chat', label: '회의방', bn: '회의방', ic: '🗣️' },
     { id: 'calendar', label: '발행 캘린더', bn: '캘린더', ic: '📅' },
     { id: 'qc', label: '독립 QC · 24인 시사회', bn: 'QC', ic: '🛡️' },
-    { id: 'resources', label: '자료실 · 문서함', bn: '자료실', ic: '📁' }
+    { id: 'resources', label: '자료실 · 문서함', bn: '자료실', ic: '📁' },
+    { id: 'team6', label: '팀6 일일분석', bn: '분석', ic: '📊' }
   ];
 
   /* ───────────────────────── 2. 상태 · 저장 · Firebase 어댑터 ───────────────────────── */
-  let state = { posts: [], events: [], customResources: [], chat: [] };
+  let state = { posts: [], events: [], customResources: [], chat: [], team6: null };
   let qcState = { gates: {}, scope: '', fixed: '', unk: '', will: 18, fun: 8.0, use: 8.0 };
-  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' } };
+  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' } };
   const fb = { ready: false, ref: null };
   let storeMode = 'local';
 
@@ -472,13 +473,13 @@
       if (raw) {
         const d = JSON.parse(raw);
         if (d && Array.isArray(d.posts)) {
-          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [] };
+          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [], team6: null };
           ok = true;
         }
       }
     } catch (e) {}
     if (!ok) {
-      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [] };
+      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [], team6: null };
       saveLocal();
     }
   }
@@ -552,6 +553,8 @@
         const j = JSON.stringify(list);
         if (j !== lastChatJson) { lastChatJson = j; state.chat = list; saveLocal(); if (ui.tab === 'chat') render(true); }
       });
+      /* 팀6 · 전 채널 일일 분석팀 — 매일 09:10 KST 자동 분석 결과 (읽기 전용) */
+      fb.ref.child('team6').on('value', (s) => { state.team6 = s.val() || null; render(); });
       fb.ref.child('meta').update({ updatedAt: Date.now(), version: CFG.version }).catch(() => {});
       updateModeBadge();
     } catch (e) {
@@ -1364,6 +1367,249 @@
     const el = $('#chatInput'); if (el) el.focus();
   }
 
+  /* ───────────────────────── 12-C. 뷰: 팀6 · 전 채널 일일 분석팀 ───────────────────────── */
+  /* 팀6 전용 스타일 — styles.css 는 건드리지 않고 여기서 한 번만 주입합니다.
+   * (탭이 8개가 되어 모바일 하단 내비도 8칸으로 맞춥니다) */
+  function injectTeam6Style() {
+    if (document.getElementById('team6-style')) return;
+    const st = document.createElement('style');
+    st.id = 'team6-style';
+    st.textContent = `
+@media (max-width: 920px) { .bottomnav { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.t6-sum { position: relative; overflow: hidden; padding: 18px 20px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--gold-line); box-shadow: var(--shadow-sm); }
+.t6-sum::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--gold2), var(--gold)); }
+.t6-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .5px; color: var(--gold2); }
+.t6-sum h2 { font-size: 20px; font-weight: 800; letter-spacing: -.4px; margin-top: 4px; line-height: 1.35; }
+.t6-meta { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 7px; font-size: 12px; color: var(--muted); }
+.t6-heads { list-style: none; margin: 13px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.t6-heads li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); font-size: 14px; line-height: 1.55; }
+.t6-heads .n { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-bg); color: var(--gold2); font-size: 11.5px; font-weight: 800; border: 1px solid var(--gold-line); }
+.t6-paths { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.t6-path-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.t6-path-row .lbl { font-size: 11px; font-weight: 800; color: var(--dim); min-width: 62px; }
+.t6-path { flex: 1 1 200px; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--dim); word-break: break-all; }
+.t6-datebar { display: inline-flex; align-items: center; gap: 8px; }
+.t6-datebar .lbl { font-size: 11.5px; font-weight: 800; color: var(--dim); letter-spacing: .3px; }
+.t6-datebar .select { min-width: 170px; }
+.t6-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
+.t6-table { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 12.5px; }
+.t6-table th { text-align: left; font-size: 11px; font-weight: 800; letter-spacing: .3px; color: var(--dim); padding: 11px 12px; border-bottom: 1px solid var(--border2); white-space: nowrap; background: var(--surface2); }
+.t6-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.t6-table tr:last-child td { border-bottom: 0; }
+.t6-table .num { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+.t6-table th:first-child, .t6-table td:first-child { white-space: nowrap; }
+.t6-ch-name { font-weight: 800; font-size: 13px; }
+.t6-handle { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--dim); margin-top: 1px; }
+.t6-note { color: var(--muted); min-width: 230px; }
+.t6-fix-list { display: flex; flex-direction: column; gap: 8px; }
+.t6-fix { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--c, var(--border2)); }
+.t6-fix .box { flex: 0 0 auto; width: 19px; height: 19px; border-radius: 6px; border: 1.5px solid var(--c); color: var(--c); display: grid; place-items: center; font-size: 11px; font-weight: 800; margin-top: 1px; }
+.t6-fix .it { font-weight: 700; font-size: 13px; line-height: 1.45; }
+.t6-fix .stt { font-size: 12px; margin-top: 2px; font-weight: 700; }
+.t6-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.t6-imp { padding: 15px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.t6-rk { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: var(--gold-bg); color: var(--gold2); border: 1px solid var(--gold-line); }
+.t6-imp h3 { font-size: 14px; font-weight: 800; margin-top: 9px; line-height: 1.45; }
+.t6-imp .why { font-size: 12.5px; margin-top: 9px; line-height: 1.55; }
+.t6-imp .why b, .t6-imp .where b { font-size: 10.5px; font-weight: 800; color: var(--dim); letter-spacing: .3px; margin-right: 3px; }
+.t6-imp .where { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.t6-note-line { margin-top: 9px; font-size: 12px; color: var(--muted); }
+.t6-meta-card { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.t6-meta-card .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 9px; }
+.t6-meta-card .row:first-child { margin-top: 0; }
+.t6-meta-card .k { font-size: 11px; font-weight: 800; color: var(--dim); letter-spacing: .3px; min-width: 58px; }
+.t6-meta-card .v { font-size: 12.5px; color: var(--muted); flex: 1 1 220px; line-height: 1.5; }
+@media (max-width: 920px) {
+  .t6-grid3 { grid-template-columns: 1fr; }
+  .t6-sum { padding: 15px 15px 14px 17px; }
+  .t6-sum h2 { font-size: 17px; }
+  .t6-heads li { font-size: 13px; padding: 9px 10px; }
+}
+/* 모바일: 채널 표를 가로 스크롤 대신 채널별 카드로 세로로 펼쳐 보여 줍니다 */
+@media (max-width: 700px) {
+  .t6-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .t6-table { display: block; min-width: 0; width: 100%; }
+  .t6-table thead { display: none; }
+  .t6-table tbody { display: flex; flex-direction: column; gap: 10px; }
+  .t6-table tr { display: block; padding: 12px 13px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+  .t6-table td { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; border: 0; }
+  .t6-table td::before { content: attr(data-label); flex: 0 0 64px; font-size: 10.5px; font-weight: 800; color: var(--dim); letter-spacing: .3px; padding-top: 2px; }
+  .t6-table td:first-child { display: block; padding: 0 0 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); white-space: normal; }
+  .t6-table td:first-child::before { display: block; margin-bottom: 2px; padding: 0; }
+  .t6-table td.num { white-space: normal; }
+  .t6-note { min-width: 0; }
+}
+`;
+    document.head.appendChild(st);
+  }
+
+  function t6List(v) { return Array.isArray(v) ? v : []; }
+  function t6Reports(t6) {
+    const r = (t6 && t6.reports && typeof t6.reports === 'object') ? t6.reports : {};
+    return Object.keys(r).filter((k) => r[k] && typeof r[k] === 'object').sort().reverse().map((k) => Object.assign({ _key: k }, r[k]));
+  }
+  /* 수정 항목 상태 문구 → 색·기호 (완료 ✓ 초록 / 문제 있음 ✕ 빨강 / 진행·미확인 ◐ 주황) */
+  function t6FixTone(stateText) {
+    const s = String(stateText || '').trim();
+    if (!s) return { c: '#8b97ad', mark: '·' };
+    if (/완료|정상|해결|확인됨/.test(s) && !/미완|미확인/.test(s)) return { c: '#3ecb96', mark: '✓' };
+    if (/없음|미완|누락|0건|아닌|실패/.test(s)) return { c: '#f06661', mark: '✕' };
+    return { c: '#f0b44c', mark: '◐' };
+  }
+  function t6HeadlineHtml(arr) {
+    const list = t6List(arr);
+    if (!list.length) return '';
+    return `<ol class="t6-heads">${list.map((h, i) => `<li><span class="n">${i + 1}</span><span>${esc(h)}</span></li>`).join('')}</ol>`;
+  }
+  function t6PathRow(label, path, msg) {
+    if (!path) return '';
+    return `<div class="t6-path-row"><span class="lbl">${esc(label)}</span><span class="t6-path">${esc(path)}</span>
+      <button class="btn sm ghost" data-act="team6-copy" data-copy="${esc(path)}" data-msg="${esc(msg)}">📋 복사</button></div>`;
+  }
+
+  function renderTeam6() {
+    const live = storeMode === 'firebase' && fb.ready;
+    const t6 = state.team6;
+    const head = `
+      <div class="page-head">
+        <div><h1>📊 팀6 · 전 채널 일일 분석팀</h1><p>매일 09:10 KST, 운영 7개 채널의 공개 지표를 분석해 「무엇이 터졌고, 오늘 무엇을 고치거나 키울지」를 한 장으로 정리합니다 · 담당 김실장</p></div>
+      </div>`;
+    if (!t6 || typeof t6 !== 'object') {
+      return `${head}
+        <div class="empty">아직 불러온 팀6 일일분석 데이터가 없습니다.<br>
+          ${live ? '실시간 공유에는 연결됐지만 <b>team6</b> 데이터가 아직 없습니다. 첫 자동 분석(매일 09:10 KST)이 올라오면 이곳에 표시됩니다.' : '지금은 <b>로컬 저장 모드</b>입니다. 실시간 공유에 연결되면 팀6 데이터가 자동으로 표시됩니다.'}</div>`;
+    }
+
+    const meta = (t6.meta && typeof t6.meta === 'object') ? t6.meta : {};
+    const reports = t6Reports(t6);
+    const latest0 = (t6.latest && typeof t6.latest === 'object') ? t6.latest : null;
+    const selKey = (ui.team6.date && reports.some((r) => r._key === ui.team6.date)) ? ui.team6.date
+      : (latest0 && latest0.date && reports.some((r) => r._key === latest0.date) ? latest0.date : (reports[0] ? reports[0]._key : ''));
+    const rep = reports.find((r) => r._key === selKey) || null;
+    const r0 = reports[0] || null;
+    const latest = latest0 || (r0 ? { date: r0.date || r0._key, no: r0.no, title: r0.title, headline: r0.headline, url: r0.reportPath, desktop: r0.desktopPath, updatedAt: r0.createdAt } : null);
+
+    /* ① 상단 요약 카드 — team6.latest */
+    const latestHtml = latest ? `
+      <section class="t6-sum">
+        <div class="t6-eyebrow">LATEST · 팀6 최신 보고서</div>
+        <h2>${esc(latest.title || '')}</h2>
+        <div class="t6-meta">
+          ${latest.date ? `<span>📅 ${esc(latest.date)}</span>` : ''}
+          ${latest.no != null ? `<span>🔖 ${esc(latest.no)}호</span>` : ''}
+          ${latest.updatedAt ? `<span>🔄 ${esc(fmtTime(latest.updatedAt))}</span>` : ''}
+          ${t6List(meta.channels).length ? `<span>📺 전 채널 ${t6List(meta.channels).length}개</span>` : ''}
+          ${meta.schedule ? `<span>🕘 ${esc(meta.schedule)}</span>` : ''}
+        </div>
+        ${t6HeadlineHtml(latest.headline)}
+        <div class="t6-paths">
+          ${t6PathRow('원문 경로', latest.url, '원문 경로를 복사했어요')}
+          ${t6PathRow('데스크탑', latest.desktop, '데스크탑 경로를 복사했어요')}
+        </div>
+      </section>` : '';
+
+    /* ② 날짜 선택 (기본: 최신 보고서) */
+    const dateBar = reports.length ? `
+      <label class="t6-datebar"><span class="lbl">보고서 날짜</span>
+        <select class="select" id="team6Date" aria-label="보고서 날짜 선택">
+          ${reports.map((r) => `<option value="${esc(r._key)}" ${r._key === selKey ? 'selected' : ''}>${esc(r._key)}${r.no != null ? ' · ' + esc(r.no) + '호' : ''}</option>`).join('')}
+        </select>
+      </label>` : '';
+
+    /* ③ 선택한 보고서 본문 */
+    let detailHtml = '';
+    if (rep) {
+      const repHead = rep.title || ((rep.date || rep._key) + (rep.no != null ? ' · ' + rep.no + '호' : ''));
+      const sameHeadline = latest && JSON.stringify(t6List(rep.headline)) === JSON.stringify(t6List(latest.headline));
+      const chs = t6List(rep.channels);
+      const chTable = chs.length ? `
+        <div class="t6-table-wrap">
+          <table class="t6-table">
+            <thead><tr><th>채널</th><th>구독자</th><th>영상 수</th><th>최신 영상</th><th>조회 합</th><th>메모</th></tr></thead>
+            <tbody>
+              ${chs.map((c) => `<tr>
+                <td data-label="채널"><div><div class="t6-ch-name">${esc(c && c.name != null ? c.name : '')}</div><div class="t6-handle">${esc(c && c.handle != null ? c.handle : '')}</div></div></td>
+                <td class="num" data-label="구독자">${esc(c && c.subscribers != null ? c.subscribers : '—')}</td>
+                <td class="num" data-label="영상 수">${esc(c && c.videos != null ? c.videos : '—')}</td>
+                <td class="num" data-label="최신 영상">${esc(c && c.latest != null ? c.latest : '—')}</td>
+                <td class="num" data-label="조회 합">${esc(c && c.viewSum != null ? c.viewSum : '—')}</td>
+                <td class="t6-note" data-label="메모">${esc(c && c.note != null ? c.note : '')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : `<div class="empty">이 보고서에는 채널 지표가 없습니다.</div>`;
+
+      const fixes = t6List(rep.fixes);
+      const fixHtml = fixes.length ? `<div class="t6-fix-list">${fixes.map((f) => {
+        const tone = t6FixTone(f && f.state);
+        return `<div class="t6-fix" style="--c:${tone.c}">
+          <span class="box">${tone.mark}</span>
+          <div><div class="it">${esc(f && f.item != null ? f.item : '')}</div><div class="stt" style="color:${tone.c}">${esc(f && f.state != null ? f.state : '')}</div></div>
+        </div>`;
+      }).join('')}</div>` : `<div class="empty">이 보고서에 수정 항목이 없습니다.</div>`;
+
+      const imps = t6List(rep.improvements);
+      const impHtml = imps.length ? `<div class="t6-grid3">${imps.map((im, i) => `<article class="t6-imp">
+          <div class="t6-rk">개선안 ${esc(im && im.rank != null ? im.rank : i + 1)}</div>
+          <h3>${esc(im && im.title != null ? im.title : '')}</h3>
+          ${im && im.why ? `<div class="why"><b>근거</b>${esc(im.why)}</div>` : ''}
+          ${im && im.where ? `<div class="where"><b>적용</b>${esc(im.where)}</div>` : ''}
+        </article>`).join('')}</div>${rep.improvementsNote ? `<div class="t6-note-line">${esc(rep.improvementsNote)}</div>` : ''}` : `<div class="empty">등록된 개선안이 없습니다.</div>`;
+
+      const unv = t6List(rep.unverified);
+      const unvHtml = unv.length ? `<div class="chip-row">${unv.map((u) => chip('⚠️ ' + (typeof u === 'string' ? u : (u && u.item) || ''), '#f0b44c')).join('')}</div>` : `<div class="muted" style="font-size:12.5px">미확인 항목 없음</div>`;
+
+      detailHtml = `
+        ${sameHeadline ? '' : `<section class="sec"><div class="sec-head"><div><h2>🎯 ${esc(repHead)} 핵심 3줄</h2></div></div>${t6HeadlineHtml(rep.headline)}</section>`}
+        <section class="sec">
+          <div class="sec-head"><div><h2>📺 채널 7곳 한눈에</h2><div class="sec-sub">${esc(rep.date || rep._key)} 기준 공개 지표 · 최신 영상·조회 합은 채널별 공개 수치</div></div></div>
+          ${chTable}
+        </section>
+        <section class="sec">
+          <div class="sec-head"><div><h2>🛠️ 수정 체크리스트</h2><div class="sec-sub">${fixes.length}건 · 상태 문구 기준 자동 색 구분 (✓ 완료 / ◐ 진행·미확인 / ✕ 문제 있음)</div></div></div>
+          ${fixHtml}
+        </section>
+        <section class="sec">
+          <div class="sec-head"><div><h2>🚀 오늘의 개선안 ${imps.length}가지</h2><div class="sec-sub">무엇을, 왜, 어디에서 고치거나 키울지</div></div></div>
+          ${impHtml}
+        </section>
+        <section class="sec">
+          <div class="sec-head"><div><h2>⚠️ 미확인 항목</h2><div class="sec-sub">이번 회차에 확인하지 못한 지표 — 다음 회차 확인 대상</div></div></div>
+          ${unvHtml}
+        </section>
+        <section class="sec">
+          <div class="sec-head"><div><h2>📄 원문 · 경로</h2><div class="sec-sub">${esc(rep.createdAt ? '작성 ' + fmtTime(rep.createdAt) : '')}</div></div></div>
+          <div class="t6-meta-card">
+            ${t6PathRow('원문 경로', rep.reportPath || '', '원문 경로를 복사했어요') || ''}
+            ${t6PathRow('데스크탑', rep.desktopPath || '', '데스크탑 경로를 복사했어요') || ''}
+            ${!rep.reportPath && !rep.desktopPath ? `<div class="muted" style="font-size:12.5px">저장된 경로가 없습니다.</div>` : ''}
+          </div>
+        </section>`;
+    } else if (reports.length === 0 && latest) {
+      detailHtml = `<section class="sec"><div class="empty">날짜별 상세 보고서는 아직 없고, 최신 요약만 있습니다.</div></section>`;
+    }
+
+    /* ④ 메타 정보 */
+    const metaRows = [
+      meta.channels && t6List(meta.channels).length ? `<div class="row"><span class="k">대상 채널</span><div class="chip-row">${t6List(meta.channels).map((c) => chip(typeof c === 'string' ? c : (c && c.name) || '', '#5aa2ff')).join('')}</div></div>` : '',
+      meta.rule ? `<div class="row"><span class="k">운영 원칙</span><span class="v">${esc(meta.rule)}</span></div>` : '',
+      meta.source ? `<div class="row"><span class="k">출처</span><span class="v">${esc(meta.source)}</span></div>` : '',
+      (meta.createdAt || meta.updatedAt) ? `<div class="row"><span class="k">이력</span><span class="v">${meta.createdAt ? '시작 ' + esc(fmtTime(meta.createdAt)) : ''}${meta.createdAt && meta.updatedAt ? ' · ' : ''}${meta.updatedAt ? '갱신 ' + esc(fmtTime(meta.updatedAt)) : ''}</span></div>` : ''
+    ].filter(Boolean).join('');
+    const metaHtml = `<section class="sec">
+        <div class="sec-head"><div><h2>🗂️ 팀6 운영 정보</h2><div class="sec-sub">${esc(meta.owner || '김실장')} · ${esc(meta.schedule || '매일 09:10 KST')} · ${esc(meta.timezone || 'Asia/Seoul')}${meta.version ? ' · v' + esc(meta.version) : ''}</div></div></div>
+        <div class="t6-meta-card">${metaRows || `<div class="muted" style="font-size:12.5px">운영 정보가 없습니다.</div>`}</div>
+      </section>`;
+
+    return `${head}
+      ${latestHtml}
+      <section class="sec">
+        <div class="sec-head"><div><h2>📅 날짜별 보고서</h2><div class="sec-sub">${reports.length ? `누적 ${reports.length}회차 · ${esc(selKey)}${rep && rep.no != null ? ' ' + esc(rep.no) + '호' : ''}` : '아직 날짜별 보고서가 없습니다'}</div></div>${dateBar}</div>
+        ${detailHtml}
+      </section>
+      ${metaHtml}`;
+  }
+
   /* ───────────────────────── 13. 내비게이션 렌더 ───────────────────────── */
   function renderNav() {
     const confirm = state.posts.filter((p) => p.status === '컨펌').length;
@@ -1407,11 +1653,15 @@
       case 'calendar': html = renderCalendar(); break;
       case 'qc': html = renderQC(); break;
       case 'resources': html = renderResources(); break;
+      case 'team6': html = renderTeam6(); break;
       default: html = renderHome();
     }
     v.innerHTML = html;
     if (ui.tab === 'board') {
       const sel = $('#boardChannel'); if (sel) sel.addEventListener('change', (e) => { ui.board.channel = e.target.value; render(true); });
+    }
+    if (ui.tab === 'team6') {
+      const sel = $('#team6Date'); if (sel) sel.addEventListener('change', (e) => { ui.team6.date = e.target.value; render(true); });
     }
     if (ui.tab === 'chat') {
       const ci = $('#chatInput');
@@ -1719,6 +1969,7 @@
         if (!window.confirm(`회의방 메시지 ${state.chat.length}개를 모두 지울까요? 되돌릴 수 없습니다.`)) return;
         state.chat = []; saveLocal(); fbRemove('chat/messages'); toast('모두 지웠어요'); render(true); break;
       }
+      case 'team6-copy': copyText(t.dataset.copy || '', t.dataset.msg || '경로를 복사했어요'); break;
       default: break;
     }
   });
@@ -1782,6 +2033,7 @@
     try { theme = localStorage.getItem(LSK.theme) || 'dark'; } catch (e) {}
     applyTheme(theme);
     bindLock();
+    injectTeam6Style();
     syncSearchPlaceholder();
     window.addEventListener('resize', syncSearchPlaceholder);
     loadLocal();
