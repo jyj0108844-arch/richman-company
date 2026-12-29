@@ -457,13 +457,14 @@
     { id: 'qc', label: '독립 QC · 24인 시사회', bn: 'QC', ic: '🛡️' },
     { id: 'resources', label: '자료실 · 문서함', bn: '자료실', ic: '📁' },
     { id: 'team6', label: '팀6 일일분석', bn: '분석', ic: '📊' },
-    { id: 'team7', label: '팀7 법무·컴플라이언스', bn: '법무', ic: '⚖️' }
+    { id: 'team7', label: '팀7 법무·컴플라이언스', bn: '법무', ic: '⚖️' },
+    { id: 'team8', label: '팀8 댓글·커뮤니티', bn: '댓글', ic: '💬' }
   ];
 
   /* ───────────────────────── 2. 상태 · 저장 · Firebase 어댑터 ───────────────────────── */
-  let state = { posts: [], events: [], customResources: [], chat: [], team6: null, team7: null };
+  let state = { posts: [], events: [], customResources: [], chat: [], team6: null, team7: null, team8: null };
   let qcState = { gates: {}, scope: '', fixed: '', unk: '', will: 18, fun: 8.0, use: 8.0 };
-  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' }, team7: {} };
+  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' }, team7: {}, team8: {} };
   const fb = { ready: false, ref: null };
   let storeMode = 'local';
 
@@ -474,13 +475,13 @@
       if (raw) {
         const d = JSON.parse(raw);
         if (d && Array.isArray(d.posts)) {
-          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [], team6: null, team7: null };
+          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [], team6: null, team7: null, team8: null };
           ok = true;
         }
       }
     } catch (e) {}
     if (!ok) {
-      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [], team6: null, team7: null };
+      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [], team6: null, team7: null, team8: null };
       saveLocal();
     }
   }
@@ -558,6 +559,8 @@
       fb.ref.child('team6').on('value', (s) => { state.team6 = s.val() || null; render(); });
       /* 팀7 · 법무·컴플라이언스팀 — 업로드 전 6대 영역 체크리스트·에스컬레이션·AI 음악 매뉴얼 (읽기 전용) */
       fb.ref.child('team7').on('value', (s) => { state.team7 = s.val() || null; if (ui.tab === 'team7') render(true); });
+      /* 팀8 · 댓글·커뮤니티 소통팀 — 일일 미답변 댓글 스캔·답변 초안·소재 (읽기 전용) */
+      fb.ref.child('team8').on('value', (s) => { state.team8 = s.val() || null; if (ui.tab === 'team8') render(true); });
       fb.ref.child('meta').update({ updatedAt: Date.now(), version: CFG.version }).catch(() => {});
       updateModeBadge();
     } catch (e) {
@@ -1764,6 +1767,127 @@
       ${metaHtml}`;
   }
 
+  /* ───────────────────────── 12-E. 뷰: 팀8 · 댓글·커뮤니티 소통팀 ───────────────────────── */
+  function injectTeam8Style() {
+    if (document.getElementById('team8-style')) return;
+    const st = document.createElement('style');
+    st.id = 'team8-style';
+    st.textContent = `
+@media (max-width: 920px) { .bottomnav { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.t8-banner { padding: 16px 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--gold-line); border-left: 4px solid #5aa2ff; box-shadow: var(--shadow-sm); }
+.t8-banner .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .5px; color: #5aa2ff; }
+.t8-banner h2 { font-size: 19px; font-weight: 800; margin-top: 4px; line-height: 1.4; }
+.t8-banner p { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+.t8-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 720px) { .t8-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.t8-stat { padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.t8-stat .k { font-size: 11px; font-weight: 800; color: var(--dim); }
+.t8-stat .v { font-size: 20px; font-weight: 800; margin-top: 3px; }
+.t8-card { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.t8-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; border: 1px solid var(--c, var(--border2)); color: var(--c, var(--muted)); }
+.t8-item { padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.t8-item .who { font-size: 11.5px; color: var(--dim); font-weight: 800; }
+.t8-item .cmt { font-size: 12.5px; margin-top: 5px; line-height: 1.5; }
+.t8-item .draft { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); font-size: 12.5px; line-height: 1.55; }
+.t8-item .act { margin-top: 8px; display: flex; gap: 8px; }
+.t8-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 720px) { .t8-list { grid-template-columns: 1fr; } }
+.t8-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 720px; }
+.t8-table th { text-align: left; font-size: 11px; font-weight: 800; color: var(--dim); padding: 9px 10px; border-bottom: 1px solid var(--border2); background: var(--surface2); white-space: nowrap; }
+.t8-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.t8-table tr:last-child td { border-bottom: 0; }
+`;
+    document.head.appendChild(st);
+  }
+
+  function t8S(v) { return v == null ? '' : String(v); }
+  function t8Tone(code) { return String(code || '').charAt(0) === 'A' ? '#3ecb96' : String(code || '').charAt(0) === 'B' ? '#5aa2ff' : String(code || '').charAt(0) === 'C' ? '#f0b44c' : String(code || '').charAt(0) === 'D' ? '#f06661' : String(code || '').charAt(0) === 'E' ? '#9d82f7' : '#8a8f98'; }
+
+  function renderTeam8() {
+    const live = storeMode === 'firebase' && fb.ready;
+    const t8 = state.team8;
+    const head = `
+      <div class="page-head">
+        <div><h1>💬 팀8 · 댓글·커뮤니티 소통팀</h1><p>매일 09:20 미답변 댓글 스캔 → 채널별 말투 답변 초안 → 09:30 팀4 소재 전달 · 담당 김실장 · 초기 안정화: 승인 후 게시(실제 게시 0건)</p></div>
+      </div>`;
+    if (!t8 || typeof t8 !== 'object') {
+      return `${head}<div class="empty">아직 불러온 팀8 데이터가 없습니다.<br>${live ? '실시간 공유에는 연결됐지만 <b>team8</b> 데이터가 아직 없습니다.' : '지금은 <b>로컬 저장 모드</b>입니다.'}</div>`;
+    }
+    const meta = (t8.meta && typeof t8.meta === 'object') ? t8.meta : {};
+    const latest = (t8.latest && typeof t8.latest === 'object') ? t8.latest : {};
+    const dqAll = (t8.draft_queue && typeof t8.draft_queue === 'object') ? t8.draft_queue : {};
+    const dqKey = latest.date || Object.keys(dqAll).sort().slice(-1)[0] || '';
+    const dq = (dqAll[dqKey] && typeof dqAll[dqKey] === 'object') ? dqAll[dqKey] : {};
+    const st = (latest.stats && typeof latest.stats === 'object') ? latest.stats : {};
+    const items = t6List(dq.items), hold = t6List(dq.hold), handoff = t6List(dq.handoffTeam4), tones = t6List(meta.tones);
+
+    const banner = `
+      <section class="t8-banner">
+        <div class="eyebrow">COMMUNITY &amp; COMMENTS · 팀8</div>
+        <h2>${esc(t8S(meta.name || '팀8 · 댓글·커뮤니티 소통팀'))}</h2>
+        <p>${esc(t8S(meta.mission || ''))}</p>
+        <p>${esc(t8S(meta.boundary || '안전 건은 승인 후 게시 · 위험·보류는 전융제 님 확인 · 법적·저작권은 팀7 에스컬레이션'))}</p>
+        <div class="chip-row" style="margin-top:10px">
+          ${chip('매일 09:20', '#5aa2ff')}${chip('7채널', '#e3b654')}${chip('미답변 ' + t8S(st.unanswered) + '건', '#f0b44c')}${chip('초안 ' + t8S(st.drafts) + '건 · 승인대기', '#3ecb96')}
+        </div>
+      </section>`;
+
+    const statsHtml = `<div class="t8-grid">
+      <div class="t8-stat"><div class="k">전체 스레드</div><div class="v">${esc(t8S(st.threads))}</div></div>
+      <div class="t8-stat"><div class="k">시청자 댓글</div><div class="v">${esc(t8S(st.viewer))}</div></div>
+      <div class="t8-stat"><div class="k">채널 답글 있음</div><div class="v">${esc(t8S(st.replied))}</div></div>
+      <div class="t8-stat"><div class="k">미답변</div><div class="v">${esc(t8S(st.unanswered))}</div></div>
+      <div class="t8-stat"><div class="k">A-안전</div><div class="v">${esc(t8S(st.safeA))}</div></div>
+      <div class="t8-stat"><div class="k">B-정보</div><div class="v">${esc(t8S(st.infoB))}</div></div>
+      <div class="t8-stat"><div class="k">C-확인</div><div class="v">${esc(t8S(st.checkC))}</div></div>
+      <div class="t8-stat"><div class="k">D-위험 · E-법무</div><div class="v">${esc(t8S(st.riskD))} · ${esc(t8S(st.legalE))}</div></div>
+    </div>`;
+
+    const headlineHtml = t6List(latest.headline).length ? `<div class="t8-card"><ol class="t7-steps">${t6List(latest.headline).map((h) => `<li>${esc(t8S(h))}</li>`).join('')}</ol></div>` : '';
+
+    const tonesHtml = tones.length ? `<div class="t6-table-wrap"><table class="t8-table">
+      <thead><tr><th>채널</th><th>핸들</th><th>말투</th><th>이모지</th></tr></thead>
+      <tbody>${tones.map((x) => `<tr><td><b>${esc(t8S(x.channel))}</b></td><td>${esc(t8S(x.handle))}</td><td>${esc(t8S(x.tone))}</td><td>${esc(t8S(x.emoji))}</td></tr>`).join('')}</tbody></table></div>` : '';
+
+    const itemsHtml = items.length ? `<div class="t8-list">${items.map((it) => `
+      <article class="t8-item">
+        <span class="t8-pill" style="--c:${t8Tone(it.code)}">${esc(t8S(it.id))} · ${esc(t8S(it.code))}</span> <span class="t8-pill" style="--c:var(--border2)">${esc(t8S(it.channel))}</span> <span class="t8-pill" style="--c:#f0b44c">${esc(t8S(it.status || '승인대기'))}</span>
+        <div class="who" style="margin-top:6px">${esc(t8S(it.author))} · ${esc(t8S(it.time))} · ${esc(t8S(it.video))}</div>
+        <div class="cmt">"${esc(t8S(it.comment))}"</div>
+        <div class="draft">${esc(t8S(it.draft))}</div>
+        <div class="act"><button class="btn sm ghost" data-act="team8-copy" data-copy="${esc(t8S(it.draft))}" data-msg="답변 초안을 복사했어요">📋 초안 복사</button></div>
+      </article>`).join('')}</div>` : `<div class="empty">오늘의 초안이 없습니다.</div>`;
+
+    const holdHtml = hold.length ? `<div class="t8-list">${hold.map((h) => `
+      <article class="t8-item">
+        <span class="t8-pill" style="--c:${t8Tone(h.code)}">${esc(t8S(h.id))} · ${esc(t8S(h.code))}</span> <span class="t8-pill" style="--c:#f06661">${esc(t8S(h.status || '보류'))}</span>
+        <div class="who" style="margin-top:6px">${esc(t8S(h.channel))} · ${esc(t8S(h.author))} · ${esc(t8S(h.time))}</div>
+        <div class="cmt">"${esc(t8S(h.comment))}"</div>
+        <div class="t8-item" style="margin-top:8px;background:var(--surface2)"><b>사유</b> ${esc(t8S(h.reason))}</div>
+      </article>`).join('')}</div>` : '';
+
+    const handoffHtml = handoff.length ? `<div class="t6-table-wrap"><table class="t8-table">
+      <thead><tr><th>#</th><th>채널</th><th>유형</th><th>원문</th><th>제안 키워드</th><th>우선순위</th></tr></thead>
+      <tbody>${handoff.map((f) => `<tr><td><b>${esc(t8S(f.id))}</b></td><td>${esc(t8S(f.channel))}</td><td>${esc(t8S(f.kind))}</td><td>${esc(t8S(f.original))}</td><td>${esc(t6List(f.keywords).join(' · '))}</td><td>${esc(t8S(f.priority))}</td></tr>`).join('')}</tbody></table></div>` : '';
+
+    const metaHtml = `<section class="sec"><div class="sec-head"><div><h2>🗂️ 팀8 운영 정보</h2><div class="sec-sub">${esc(t8S(meta.owner || '김실장'))} · ${esc(t8S(meta.timezone || 'Asia/Seoul'))}${meta.version ? ' · v' + esc(t8S(meta.version)) : ''}</div></div></div>
+      <div class="t6-meta-card">
+        <div class="row"><span class="k">운영</span><span class="v">${esc(t8S(meta.schedule || '매일 09:20 KST'))}</span></div>
+        ${meta.source ? `<div class="row"><span class="k">근거</span><span class="v">${esc(t8S(meta.source))}</span></div>` : ''}
+        ${meta.updatedAt ? `<div class="row"><span class="k">갱신</span><span class="v">${esc(fmtTime(meta.updatedAt))}</span></div>` : ''}
+      </div></section>`;
+
+    return `${head}${banner}
+      <section class="sec"><div class="sec-head"><div><h2>📅 ${esc(t8S(latest.date || dqKey))} · ${esc(t8S(latest.no ? latest.no + '호' : ''))}</h2><div class="sec-sub">${esc(t8S(latest.approval || '승인 대기 · 실제 게시 0건'))}</div></div></div>
+        ${statsHtml}${headlineHtml ? `<div style="margin-top:10px">${headlineHtml}</div>` : ''}
+      </section>
+      ${tonesHtml ? `<section class="sec"><div class="sec-head"><div><h2>🎭 7채널 톤앤매너</h2><div class="sec-sub">복붙 금지 · 짧은 공감 + 핵심 한 줄</div></div></div>${tonesHtml}</section>` : ''}
+      <section class="sec"><div class="sec-head"><div><h2>📝 미답변 댓글 답변 초안 — 승인 대기 ${items.length}건</h2><div class="sec-sub">승인된 초안만 게시 · 초안을 눌러 복사</div></div></div>${itemsHtml}</section>
+      ${holdHtml ? `<section class="sec"><div class="sec-head"><div><h2>⏸️ 보류·확인 필요 ${hold.length}건</h2><div class="sec-sub">자동 답변 금지 · 전융제 님 확인 목록</div></div></div>${holdHtml}</section>` : ''}
+      ${handoffHtml ? `<section class="sec"><div class="sec-head"><div><h2>📨 팀4 전달 소재 ${handoff.length}건</h2><div class="sec-sub">매일 09:30 키워드 리서치 입력</div></div></div>${handoffHtml}</section>` : ''}
+      ${metaHtml}`;
+  }
+
   /* ───────────────────────── 13. 내비게이션 렌더 ───────────────────────── */
   function renderNav() {
     const confirm = state.posts.filter((p) => p.status === '컨펌').length;
@@ -1809,6 +1933,7 @@
       case 'resources': html = renderResources(); break;
       case 'team6': html = renderTeam6(); break;
       case 'team7': html = renderTeam7(); break;
+      case 'team8': html = renderTeam8(); break;
       default: html = renderHome();
     }
     v.innerHTML = html;
@@ -2126,6 +2251,7 @@
       }
       case 'team6-copy': copyText(t.dataset.copy || '', t.dataset.msg || '경로를 복사했어요'); break;
       case 'team7-copy': copyText(t.dataset.copy || '', t.dataset.msg || '복사했어요'); break;
+      case 'team8-copy': copyText(t.dataset.copy || '', t.dataset.msg || '복사했어요'); break;
       default: break;
     }
   });
@@ -2191,6 +2317,7 @@
     bindLock();
     injectTeam6Style();
     injectTeam7Style();
+    injectTeam8Style();
     syncSearchPlaceholder();
     window.addEventListener('resize', syncSearchPlaceholder);
     loadLocal();
