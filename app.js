@@ -456,13 +456,14 @@
     { id: 'calendar', label: '발행 캘린더', bn: '캘린더', ic: '📅' },
     { id: 'qc', label: '독립 QC · 24인 시사회', bn: 'QC', ic: '🛡️' },
     { id: 'resources', label: '자료실 · 문서함', bn: '자료실', ic: '📁' },
-    { id: 'team6', label: '팀6 일일분석', bn: '분석', ic: '📊' }
+    { id: 'team6', label: '팀6 일일분석', bn: '분석', ic: '📊' },
+    { id: 'team7', label: '팀7 법무·컴플라이언스', bn: '법무', ic: '⚖️' }
   ];
 
   /* ───────────────────────── 2. 상태 · 저장 · Firebase 어댑터 ───────────────────────── */
-  let state = { posts: [], events: [], customResources: [], chat: [], team6: null };
+  let state = { posts: [], events: [], customResources: [], chat: [], team6: null, team7: null };
   let qcState = { gates: {}, scope: '', fixed: '', unk: '', will: 18, fun: 8.0, use: 8.0 };
-  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' } };
+  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' }, team7: {} };
   const fb = { ready: false, ref: null };
   let storeMode = 'local';
 
@@ -473,13 +474,13 @@
       if (raw) {
         const d = JSON.parse(raw);
         if (d && Array.isArray(d.posts)) {
-          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [], team6: null };
+          state = { posts: d.posts, events: Array.isArray(d.events) ? d.events : [], customResources: Array.isArray(d.customResources) ? d.customResources : [], chat: Array.isArray(d.chat) ? d.chat : [], team6: null, team7: null };
           ok = true;
         }
       }
     } catch (e) {}
     if (!ok) {
-      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [], team6: null };
+      state = { posts: clone(SEED_POSTS), events: [], customResources: [], chat: [], team6: null, team7: null };
       saveLocal();
     }
   }
@@ -555,6 +556,8 @@
       });
       /* 팀6 · 전 채널 일일 분석팀 — 매일 09:10 KST 자동 분석 결과 (읽기 전용) */
       fb.ref.child('team6').on('value', (s) => { state.team6 = s.val() || null; render(); });
+      /* 팀7 · 법무·컴플라이언스팀 — 업로드 전 6대 영역 체크리스트·에스컬레이션·AI 음악 매뉴얼 (읽기 전용) */
+      fb.ref.child('team7').on('value', (s) => { state.team7 = s.val() || null; if (ui.tab === 'team7') render(true); });
       fb.ref.child('meta').update({ updatedAt: Date.now(), version: CFG.version }).catch(() => {});
       updateModeBadge();
     } catch (e) {
@@ -1610,6 +1613,157 @@
       ${metaHtml}`;
   }
 
+  /* ───────────────────────── 12-D. 뷰: 팀7 · 법무·컴플라이언스팀 ───────────────────────── */
+  function injectTeam7Style() {
+    if (document.getElementById('team7-style')) return;
+    const st = document.createElement('style');
+    st.id = 'team7-style';
+    st.textContent = `
+@media (max-width: 920px) { .bottomnav { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+.t7-banner { padding: 16px 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--gold-line); border-left: 4px solid var(--gold2); box-shadow: var(--shadow-sm); }
+.t7-banner .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .5px; color: var(--gold2); }
+.t7-banner h2 { font-size: 19px; font-weight: 800; margin-top: 4px; line-height: 1.4; }
+.t7-banner p { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+.t7-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .t7-grid { grid-template-columns: 1fr; } }
+.t7-card { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.t7-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; border: 1px solid var(--c, var(--border2)); color: var(--c, var(--muted)); }
+.t7-card h3 { font-size: 14.5px; font-weight: 800; margin-top: 8px; }
+.t7-card .sum { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+.t7-card ul, .t7-steps { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; }
+.t7-card li, .t7-steps li { margin-top: 3px; }
+.t7-fail { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.t7-fail b { color: #f06661; }
+.t7-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 720px; }
+.t7-table th { text-align: left; font-size: 11px; font-weight: 800; color: var(--dim); padding: 9px 10px; border-bottom: 1px solid var(--border2); background: var(--surface2); white-space: nowrap; }
+.t7-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.t7-table tr:last-child td { border-bottom: 0; }
+.t7-code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; line-height: 1.5; word-break: break-word; }
+.t7-notice { display: flex; gap: 8px; align-items: flex-start; padding: 9px 11px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); margin-top: 7px; }
+.t7-notice .lbl { flex: 0 0 150px; font-size: 11px; font-weight: 800; color: var(--dim); }
+.t7-notice .txt { flex: 1 1 auto; font-size: 12px; line-height: 1.5; }
+`;
+    document.head.appendChild(st);
+  }
+
+  function t7S(v) { return v == null ? '' : String(v); }
+  function t7Tone(code) { return code === 'RED' ? '#f06661' : (code === 'AMBER' ? '#f0b44c' : '#3ecb96'); }
+
+  function renderTeam7() {
+    const live = storeMode === 'firebase' && fb.ready;
+    const t7 = state.team7;
+    const head = `
+      <div class="page-head">
+        <div><h1>⚖️ 팀7 · 법무·컴플라이언스팀</h1><p>업로드 전 법무·컴플라이언스 6대 영역(G-22)을 사전 점검합니다 · 담당 김실장 · 사전 리스크 탐지·체크리스트 검수(최종 법률 자문 아님)</p></div>
+      </div>`;
+    if (!t7 || typeof t7 !== 'object') {
+      return `${head}<div class="empty">아직 불러온 팀7 데이터가 없습니다.<br>${live ? '실시간 공유에는 연결됐지만 <b>team7</b> 데이터가 아직 없습니다.' : '지금은 <b>로컬 저장 모드</b>입니다.'}</div>`;
+    }
+    const meta = (t7.meta && typeof t7.meta === 'object') ? t7.meta : {};
+    const ck = (t7.checklist && typeof t7.checklist === 'object') ? t7.checklist : {};
+    const es = (t7.escalation_rules && typeof t7.escalation_rules === 'object') ? t7.escalation_rules : {};
+    const am = (t7.ai_music_manual && typeof t7.ai_music_manual === 'object') ? t7.ai_music_manual : {};
+    const amSec = (am.sections && typeof am.sections === 'object') ? am.sections : {};
+
+    const banner = `
+      <section class="t7-banner">
+        <div class="eyebrow">LEGAL &amp; COMPLIANCE · 팀7</div>
+        <h2>${esc(t7S(meta.name || '팀7 · 법무·컴플라이언스팀'))}</h2>
+        <p>${esc(t7S(meta.role || '사전 리스크 탐지·체크리스트 검수'))}</p>
+        <p>${esc(t7S(meta.boundary || '실제 소송·법적 분쟁·최종 법률 자문은 외부 변호사 확인 대상으로 분리 표시'))}</p>
+        <div class="chip-row" style="margin-top:10px">
+          ${chip('QC ' + (meta.qcVersion || 'v2.2'), '#3ecb96')}${chip('게이트 ' + (meta.gate || 'G-22'), '#e3b654')}${chip('6대 영역 68~73항목', '#5aa2ff')}${chip('AI 음악 매뉴얼 v' + (am.version || '1.0'), '#9d82f7')}
+        </div>
+      </section>`;
+
+    const areas = t6List(ck.areas);
+    const areasHtml = areas.length ? `<div class="t7-grid">${areas.map((a) => `
+      <article class="t7-card">
+        <span class="t7-pill" style="--c:#e3b654">${esc(t7S(a.no))}항목 · ${esc(t7S(a.name))}</span>
+        <div class="sum">${esc(t7S(a.summary))}</div>
+        <ul>${t6List(a.checks).map((c) => `<li>${esc(t7S(c))}</li>`).join('')}</ul>
+        ${t6List(a.fail).length ? `<div class="t7-fail"><b>즉시 반려:</b> ${esc(t6List(a.fail).join(' / '))}</div>` : ''}
+      </article>`).join('')}</div>`
+      : `<div class="empty">체크리스트 데이터가 없습니다.</div>`;
+
+    const levels = t6List(es.levels);
+    const levelsHtml = levels.length ? `<div class="t7-grid">${levels.map((l) => `
+      <article class="t7-card">
+        <span class="t7-pill" style="--c:${t7Tone(l.code)}">${esc(t7S(l.code))} · ${esc(t7S(l.name))}</span>
+        <div class="sum">${esc(t7S(l.action))}</div>
+        ${t6List(l.examples).length ? `<ul>${t6List(l.examples).map((x) => `<li>${esc(t7S(x))}</li>`).join('')}</ul>` : ''}
+      </article>`).join('')}</div>` : '';
+
+    const trig = t6List(es.triggers);
+    const trigHtml = trig.length ? `<div class="t6-table-wrap"><table class="t7-table">
+      <thead><tr><th>코드</th><th>트리거</th><th>24시간 내 초기 대응</th><th>확인 창구</th></tr></thead>
+      <tbody>${trig.map((x) => `<tr><td><b>${esc(t7S(x.id))}</b></td><td>${esc(t7S(x.trigger))}</td><td>${esc(t7S(x.first24h))}</td><td>${esc(t7S(x.escalateTo))}</td></tr>`).join('')}</tbody>
+      </table></div>` : '';
+
+    const ev = (amSec.evidenceArchive && typeof amSec.evidenceArchive === 'object') ? amSec.evidenceArchive : {};
+    const evHtml = t6List(ev.items).length ? `<div class="t7-card"><div class="sum">${esc(t7S(ev.rule))}</div>
+      <ul>${t6List(ev.items).map((it) => `<li><b>${esc(t7S(it.no))} ${esc(t7S(it.name))}</b> — ${esc(t7S(it.desc))}</li>`).join('')}</ul>
+      ${t6List(ev.forbidden).length ? `<div class="t7-fail"><b>금지:</b> ${esc(t6List(ev.forbidden).join(' / '))}</div>` : ''}</div>` : '';
+
+    const mon = (amSec.monitoring && typeof amSec.monitoring === 'object') ? amSec.monitoring : {};
+    const monHtml = t6List(mon.sources).length ? `<div class="t6-table-wrap"><table class="t7-table">
+      <thead><tr><th>구분</th><th>확인할 것</th><th>확인처</th></tr></thead>
+      <tbody>${t6List(mon.sources).map((s) => `<tr><td><b>${esc(t7S(s.group))}</b></td><td>${esc(t7S(s.what))}</td><td>${esc(t7S(s.where))}</td></tr>`).join('')}</tbody>
+      </table></div>` : '';
+
+    const lab = (amSec.labelingPrevention && typeof amSec.labelingPrevention === 'object') ? amSec.labelingPrevention : {};
+    const labHtml = (t6List(lab.ytAiLabelTriggers).length || t6List(lab.soundAlikeChecks).length) ? `<div class="t7-card">
+      <h3>YouTube AI 사용 '예' 기준</h3>
+      <ul>${t6List(lab.ytAiLabelTriggers).map((x) => `<li>${esc(t7S(x))}</li>`).join('')}</ul>
+      <h3 style="margin-top:12px">사운드알라이크·사칭 금지 체크</h3>
+      <ul>${t6List(lab.soundAlikeChecks).map((x) => `<li>${esc(t7S(x))}</li>`).join('')}</ul>
+      ${lab.noticeTemplate ? `<div class="t7-notice"><span class="lbl">설명란 고지 문구</span><span class="txt">${esc(t7S(lab.noticeTemplate))}</span><button class="btn sm ghost" data-act="team7-copy" data-copy="${esc(t7S(lab.noticeTemplate))}" data-msg="고지 문구를 복사했어요">📋 복사</button></div>` : ''}
+      </div>` : '';
+
+    const con = t6List(amSec.contingency);
+    const conHtml = con.length ? `<div class="t7-grid">${con.map((c) => `
+      <article class="t7-card">
+        <span class="t7-pill" style="--c:#f0b44c">${esc(t7S(c.id))} · 비상 대응</span>
+        <h3>${esc(t7S(c.case))}</h3>
+        <ol class="t7-steps">${t6List(c.steps).map((s) => `<li>${esc(t7S(s))}</li>`).join('')}</ol>
+        ${c.escalation ? `<div class="t7-fail"><b>에스컬레이션:</b> ${esc(t7S(c.escalation))}</div>` : ''}
+      </article>`).join('')}</div>` : '';
+
+    const amEsc = (amSec.escalation && typeof amSec.escalation === 'object') ? amSec.escalation : {};
+    const amEscHtml = (t6List(amEsc.triggers).length || t6List(amEsc.prepare).length) ? `<div class="t7-card">
+      ${t6List(amEsc.triggers).length ? `<div class="chip-row">${t6List(amEsc.triggers).map((x) => chip(t7S(x), '#f06661')).join('')}</div>` : ''}
+      ${t6List(amEsc.prepare).length ? `<div class="sub" style="margin-top:10px;font-size:12px;font-weight:800;color:var(--dim)">상담 준비물</div><ul>${t6List(amEsc.prepare).map((x) => `<li>${esc(t7S(x))}</li>`).join('')}</ul>` : ''}
+      ${amEsc.note ? `<div class="t7-fail">${esc(t7S(amEsc.note))}</div>` : ''}
+      </div>` : '';
+
+    const notices = t6List(ck.notices);
+    const noticesHtml = notices.length ? `<div class="t7-card">${notices.map((n) => `
+      <div class="t7-notice"><span class="lbl">${esc(t7S(n.label))}</span><span class="txt">${esc(t7S(n.text))}</span>
+      <button class="btn sm ghost" data-act="team7-copy" data-copy="${esc(t7S(n.text))}" data-msg="고지 문구를 복사했어요">📋 복사</button></div>`).join('')}</div>` : '';
+
+    const metaRows = [
+      meta.schedule ? `<div class="row"><span class="k">운영</span><span class="v">${esc(t7S(meta.schedule))}</span></div>` : '',
+      meta.source ? `<div class="row"><span class="k">근거</span><span class="v">${esc(t7S(meta.source))}</span></div>` : '',
+      meta.updatedAt ? `<div class="row"><span class="k">갱신</span><span class="v">${esc(fmtTime(meta.updatedAt))}</span></div>` : ''
+    ].filter(Boolean).join('');
+    const metaHtml = `<section class="sec"><div class="sec-head"><div><h2>🗂️ 팀7 운영 정보</h2><div class="sec-sub">${esc(t7S(meta.owner || '김실장'))} · ${esc(t7S(meta.timezone || 'Asia/Seoul'))}${meta.version ? ' · v' + esc(t7S(meta.version)) : ''}</div></div></div>
+      <div class="t6-meta-card">${metaRows || '<div class="muted" style="font-size:12.5px">운영 정보가 없습니다.</div>'}</div></section>`;
+
+    return `${head}${banner}
+      <section class="sec"><div class="sec-head"><div><h2>🛡️ G-22 법무·컴플라이언스 6대 영역</h2><div class="sec-sub">업로드 전 필수 — 하나라도 ×면 반려 · 세부 68~73항목</div></div></div>${areasHtml}</section>
+      ${levelsHtml ? `<section class="sec"><div class="sec-head"><div><h2>🚦 판정 등급</h2><div class="sec-sub">적색(중지) / 황색(수정 후 통과) / 녹색(통과)</div></div></div>${levelsHtml}</section>` : ''}
+      ${noticesHtml ? `<section class="sec"><div class="sec-head"><div><h2>📋 고지 문구 모음</h2><div class="sec-sub">복사해서 설명란·고정댓글에 붙여 넣기</div></div></div>${noticesHtml}</section>` : ''}
+      ${trigHtml ? `<section class="sec"><div class="sec-head"><div><h2>⚖️ 외부 변호사 확인 대상 — 에스컬레이션 기준</h2><div class="sec-sub">${esc(t7S(es.boundary || ''))}</div></div></div>${trigHtml}</section>` : ''}
+      ${(evHtml || monHtml || labHtml || conHtml || amEscHtml) ? `<section class="sec"><div class="sec-head"><div><h2>🎵 AI 음악 컴플라이언스 · 비상 대응 매뉴얼</h2><div class="sec-sub">${esc(t7S(am.title || ''))} · v${esc(t7S(am.version || ''))} · ${esc(t7S(am.principle || ''))}</div></div></div>
+        ${evHtml ? `<div class="sec-sub" style="margin:4px 0 8px;font-size:12.5px;font-weight:800">① 증빙 아카이빙(매 곡 필수)</div>${evHtml}` : ''}
+        ${monHtml ? `<div class="sec-sub" style="margin:14px 0 8px;font-size:12.5px;font-weight:800">② 플랫폼별 정책 모니터링(매주 월요일)</div>${monHtml}` : ''}
+        ${labHtml ? `<div class="sec-sub" style="margin:14px 0 8px;font-size:12.5px;font-weight:800">③ 표기·분쟁 예방</div>${labHtml}` : ''}
+        ${conHtml ? `<div class="sec-sub" style="margin:14px 0 8px;font-size:12.5px;font-weight:800">④ 비상 플랜(컨틴전시)</div>${conHtml}` : ''}
+        ${amEscHtml ? `<div style="margin-top:14px">${amEscHtml}</div>` : ''}
+      </section>` : ''}
+      ${metaHtml}`;
+  }
+
   /* ───────────────────────── 13. 내비게이션 렌더 ───────────────────────── */
   function renderNav() {
     const confirm = state.posts.filter((p) => p.status === '컨펌').length;
@@ -1654,6 +1808,7 @@
       case 'qc': html = renderQC(); break;
       case 'resources': html = renderResources(); break;
       case 'team6': html = renderTeam6(); break;
+      case 'team7': html = renderTeam7(); break;
       default: html = renderHome();
     }
     v.innerHTML = html;
@@ -1970,6 +2125,7 @@
         state.chat = []; saveLocal(); fbRemove('chat/messages'); toast('모두 지웠어요'); render(true); break;
       }
       case 'team6-copy': copyText(t.dataset.copy || '', t.dataset.msg || '경로를 복사했어요'); break;
+      case 'team7-copy': copyText(t.dataset.copy || '', t.dataset.msg || '복사했어요'); break;
       default: break;
     }
   });
@@ -2034,6 +2190,7 @@
     applyTheme(theme);
     bindLock();
     injectTeam6Style();
+    injectTeam7Style();
     syncSearchPlaceholder();
     window.addEventListener('resize', syncSearchPlaceholder);
     loadLocal();
