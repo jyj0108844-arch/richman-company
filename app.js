@@ -1,5 +1,5 @@
 /* ==========================================================================
- *  리치맨 컴퍼니 (RICHMAN COMPANY) · 7F 사옥 보드 — app.js
+ *  리치맨 컴퍼니 (RICHMAN COMPANY) · 8F 사옥 보드 — app.js
  *  - 의존성 없는 바닐라 JS. config.js(window.RC_CONFIG)로 잠금·Firebase 설정.
  *  - Firebase 가 없으면 localStorage 로만 저장되는 '로컬 프로토타입 모드'.
  *  - 민감정보(계좌·주민번호·카드·토큰·실제 비밀번호)는 이 파일에 없습니다.
@@ -145,7 +145,7 @@
 
   /* ───────────────────────── 1. 데이터 ───────────────────────── */
   const CHANNELS = [
-    { id: 'all', name: '전사 공통', short: '전사', handle: '', floor: '7F', accent: '#c9a23a', url: '', team: '전 채널 공통 원칙 · 하드 스톱 · 키워드 자동화', focus: '6개 채널 공통 지침과 대표님 확인 항목', cadence: '매일 09:30 키워드 자동화', status: '운영 중', ai: ['김비서'] },
+    { id: 'all', name: '전사 공통', short: '전사', handle: '', floor: '8F', accent: '#c9a23a', url: '', team: '전 채널 공통 원칙 · 하드 스톱 · 키워드 자동화', focus: '6개 채널 공통 지침과 대표님 확인 항목', cadence: '매일 09:30 키워드 자동화', status: '운영 중', ai: ['김비서'] },
     { id: 'gatigaja', name: '같이가자 여행', short: '같이가자', handle: '@gatigajatravel', floor: '5F', accent: '#3d9be9', url: 'https://www.youtube.com/@gatigajatravel',
       team: '팀5_같이가자_여행 v5 · 6역할 + 독립 QA(G-1~G-5)', focus: 'SEASON 0 입문 4종 · 오사카 2호 3부작 · Blender 3D 지도 · AI 재현 이미지 원칙',
       cadence: '주 2~3회 롱폼(15~20분) + 쇼츠 · 3부작은 하루씩 공개', status: '정비 완료 · Phase 1 진행', ai: ['김실장', '꼼꼼이(Muse)', '데스크탑 Aside · Blender 5.3.1'] },
@@ -165,21 +165,32 @@
     { id: 'aibrief', name: '오늘의 AI 브리핑', short: 'AI 브리핑', handle: '@aibrieftodaykr', floor: '1F', accent: '#35bfae', url: 'https://www.youtube.com/@aibrieftodaykr',
       team: '편성 · AI 취재/팩트체크 · 쉬운 해설 · 패키징 · 마케팅/홍보 · 독립 QA', focus: '매일 아침 AI 뉴스 · 쉽게 풀어쓰기 · 팩트체크 · 출처',
       cadence: '평일 매일 08:00 본편 · 쇼츠 12:10', status: '운영 중', ai: ['김실장', '김비서', 'Claude · ChatGPT(취재 보조)'] },
+    { id: 'history', name: '역사영화관', short: '역사영화관', handle: '(개설 전 · 핸들 미확인)', floor: '7F', accent: '#c9924a', url: '', planned: true,
+      team: '전용 6파트: ① 고증·선행자료수집(하드 블록) ② 단편영화 스토리·대본 ③ 3D 지도·타임랩스(Natural Earth + Blender 3D) ④ Muse 비주얼 파트(멀티소스 이미지) ⑤ 핵심 요약·SEO 이중그물 ⑥ 편집·사운드·자막(KO/EN/JA)',
+      focus: '「역사영화관」 — “시험 볼 때 장면이 그대로 떠오르는 단편영화형 교과 역사” · 슬로건 “교과서 역사가 단편영화로 흐른다” · 제목 딱지 금지 / 재생목록·설명란 하단 교과 태그',
+      cadence: '준비중 — 편성 미확정 (제안: 본편 주 1회 + 53초 지도 타임랩스 쇼츠 주 2회)', status: '정식 편입 · 준비중 (채널 개설 전 · 핸들 가용성 미확인)', ai: ['김실장', '김비서', '꼼꼼이(Muse) 비주얼', 'ChatGPT · Claude', '데스크탑 Aside · Blender 3D'] },
     { id: 'cancer', name: '암 리포트 매거진 (가칭)', short: '암 리포트', handle: '(개설 전)', floor: 'NEW', accent: '#3fb0a3', url: '', planned: true,
       team: '총괄 편집장·기획팀 · 글로벌 논문/신약/임상 취재팀 · 쉬운 말 번역/에디터팀 · 인포그래픽/비주얼/영상팀(Muse) · 제도/병원/보호자 가이드팀 · 독립 의학 안전/팩트 검수팀',
       focus: '1차 공식 출처 100% 인용 · 의료 안전 게이트 M-1~M-3 · 초등학생·어르신도 이해하는 쉬운 주간 암 정보 매거진',
       cadence: '주간 매거진 1편(약 12~15분) + 데일리 1분 논문 브리핑 쇼츠 (본 가동 시)', status: '신규 기획실 · 개설 전 (기존 6개 채널 안정화 후 가동)', ai: ['김실장', '김비서', '꼼꼼이(Muse) 비주얼', 'Claude · ChatGPT(논문 정리 보조)'] }
   ];
   const chInfo = (id) => CHANNELS.find((c) => c.id === id) || CHANNELS[0];
-  const CH_FLOOR = { gatigaja: '5F', pokemon: '4F', collectors: '3F', runningpop: '2F', dawn: '1F', aibrief: '1F', all: '7F', cancer: 'NEW' };
+  const CH_FLOOR = { gatigaja: '5F', pokemon: '4F', collectors: '3F', runningpop: '2F', dawn: '1F', aibrief: '1F', all: '8F', history: '7F', cancer: 'NEW' };
 
   const FLOORS = [
-    { id: '7F', num: 7, name: '대표실 · 비서실', short: '대표실', mark: '👑', accent: '#d3a43f', role: '총괄 지휘 · 최종 승인 · 전 채널 조율',
+    { id: '8F', num: 8, name: '대표실 · 비서실', short: '대표실', mark: '👑', accent: '#d3a43f', role: '총괄 지휘 · 최종 승인 · 전 채널 조율',
       members: ['전융제 대표님 · 최종 승인', '김비서 · 총괄 비서', '김실장 · 리치맨 비서'],
       ai: ['김비서 (총괄)', '김실장 (서브폰 · 데스크탑)'],
-      desc: '7층 통유리 대표실에서 6개 채널 전체를 내려다보는 최상층. 최종 승인과 하드 스톱 판단은 여기서만 내립니다.',
+      desc: '8층 통유리 대표실에서 8개 층 전체를 내려다보는 최상층. 최종 승인과 하드 스톱 판단은 여기서만 내립니다. (2026-12-31 8층 사옥 증축)',
       duties: ['전 채널 지시 · 일정 조율 · 최종 승인', '하드 스톱 4종 확인 (로그인 · 새 MV 점검 · Suno 좋아요 · 이사님 사전 컨펌)', '리치맨 컴퍼니 운영 총괄'],
       cadence: '상시', channels: ['all'] },
+    { id: '7F', num: 7, name: '역사영화관 전담팀', short: '역사영화관', mark: '🎬', accent: '#c9924a', role: '「역사영화관」 — 시험 볼 때 장면이 그대로 떠오르는 단편영화형 교과 역사 (정식 편입 · 준비중)',
+      badge: '정식 편입 · 준비중', slogan: '교과서 역사가 단편영화로 흐른다',
+      members: ['① 고증·선행자료수집 (하드 블록)', '② 단편영화 스토리·대본', '③ 3D 지도·타임랩스 (Natural Earth + Blender 3D)', '④ Muse 비주얼 파트 (멀티소스 이미지)', '⑤ 핵심 요약·SEO 이중그물', '⑥ 편집·사운드·자막 (KO/EN/JA)'],
+      ai: ['김실장', '김비서', '꼼꼼이(Muse) 비주얼', 'ChatGPT · Claude', '데스크탑 Aside · Blender 3D'],
+      desc: '2026-12-31 전융제 님 채널명 「역사영화관」 공식 확정. 2026-12-27 차기 후보(백로그) 「역사·세계사 스토리」 카드를 「역사영화관」 정식 편입(준비중)으로 갱신해 7층 전담팀 전용 층으로 신설했습니다. 유튜브 채널 개설·업로드 전이며 핸들 가용성은 대표님 로그인 후 확인합니다.',
+      duties: ['고증·선행자료수집 하드 블록 — sources 문서 완료 전 대본·이미지·렌더·Aside 투입 금지', '10분 단편영화 공식 + 마지막 30초 “시험에 나오는 3줄 기억 카드”', '제목 딱지 금지 — 교과 태그는 재생목록·설명란 하단·해시태그에만 (이중 그물)', '3단계 확장: 중학 역사①·② 13단원 → 고등 한국사 1·2 · 세계사 · 동아시아 역사 기행 · 현대 세계 → 번외 미스터리 특집'],
+      cadence: '준비중 — 편성 미확정 (제안: 본편 주 1회 + 53초 지도 타임랩스 쇼츠 주 2회)', channels: ['history'] },
     { id: '6F', num: 6, name: '독립 QC 본부 · 시사회관', short: 'QC 본부', mark: '🛡️', accent: '#e35c58', role: '10대 하드 게이트 G-1~G-10 · 가상 시청자 24인 시사회',
       members: ['독립 QC 4파트', '가상 시청자 24인 패널'],
       ai: ['QC 검수 파트 4종', '24인 시뮬레이션 패널'],
@@ -244,22 +255,9 @@
   };
 
   /* 차기 후보 (백로그) — 2026-12-27 등록
-   *  · 역사·세계사: 대표님이 「벌거벗은 세계사」를 보고 "이런 채널도 좋지 않을까?" → '후보로' 확정
+   *  · 역사·세계사: 2026-12-31 「역사영화관」 공식 확정 → 정식 편입(준비중) → 7F 전담팀 전용 층(FLOORS)으로 승격
    *  · 글로벌 바이크 매거진: 대표님이 기획안을 확정해 차기 후보로 등록 */
   const BACKLOG_ROOMS = [
-    {
-      id: 'history', mark: '🏛️', name: '역사·세계사 스토리 (가칭)', short: '역사·세계사', accent: '#c9924a',
-      badge: '백로그 · 차기 후보', status: '차기 후보 (백로그) — 아직 팀·편성·로드맵 미정',
-      tagline: '「벌거벗은 세계사」형 에버그린 교양·경제사 스토리텔링',
-      role: '「벌거벗은 세계사」형 에버그린 교양·경제사 스토리텔링 — 오일 쇼크 같은 역사적 사건을 빈티지 사진과 AI 시대극 재현으로 풀어내는 채널 후보',
-      desc: 'TV 「벌거벗은 세계사」(오일 쇼크 역사 · 빈티지 사진 스토리텔링)를 보고 대표님이 "나중에 이런 채널도 좋지 않을까?" 하시며 "후보로" 확정하셨습니다. 기존 6개 채널 및 암 리포트 매거진이 궤도에 오른 뒤 착수하는 차기 후보(백로그)입니다.',
-      concept: ['「벌거벗은 세계사」형 에버그린 교양 · 경제사 스토리텔링', '3D 역사 지도 (시대 · 국경 · 사건 동선)', 'AI 시대극 재현 이미지 + 「참고용 AI 재현」 고지', 'pointer_overlay.py 5종 포인터 세트'],
-      strength: [], safety: ['1차 사료 · 공식 역사 자료 기반 팩트체크 (카더라 · 블로그 · 유튜브 재인용 금지)', 'AI 재현 이미지 고지 · 실제 사료와 구분', '방송 캡처(「벌거벗은 세계사」 등 타 방송 화면) 무단 복사 금지'],
-      timing: '차기 후보(백로그) — 기존 6개 채널 및 암 리포트 매거진 궤도 진입 후 착수. 정식 등록 시 전담팀 지침·편성·로드맵 작성',
-      tags: ['차기 후보(백로그)', '기존 6개 채널 · 암 리포트 궤도 진입 후 착수', '정식 등록 시 전담팀 지침 작성'],
-      numLabel: '후보', sideLabel: '차기 후보',
-      homeRole: '차기 후보(백로그) · 「벌거벗은 세계사」형 교양·경제사 스토리텔링', homeFoot: '암 리포트 궤도 진입 후 착수'
-    },
     {
       id: 'bike', mark: '🏍️', name: '바즐모 / 바즐사 (가칭 · 신설 추진)', short: '바즐모 / 바즐사', accent: '#c65d3b',
       badge: '신설 추진 · 겨울 런칭', numLabel: '신설', sideLabel: '신설 추진',
@@ -364,6 +362,8 @@
     { id: 'd7', cat: 'team', title: '김실장 공유용 안내', desc: '김실장(@lichimaen1)과의 공유 범위·역할 분담 안내', path: 'documents/김실장_공유용_안내.md', doc: '김실장_공유용_안내.md' },
     { id: 'd8', cat: 'team', title: '꼼꼼이(Muse) 능력표 및 요청 포맷', desc: 'Meta Muse 꼼꼼이에게 요청할 때 쓰는 포맷과 가능한 일', path: 'documents/꼼꼼이_Muse_능력표_및_요청포맷.md', doc: '꼼꼼이_Muse_능력표_및_요청포맷.md' },
     { id: 'd9', cat: 'team', title: '암 리포트 매거진 (가칭) 전담팀 통합 전략지침 v1.0', desc: '7번째 신규 기획 채널 · 1차 공식 출처 100% 인용 · 의료 안전 게이트 M-1~M-3 · 6개 파트 · 개설 로드맵', path: 'documents/암리포트매거진_전담팀_통합전략지침.md', doc: '암리포트매거진_전담팀_통합전략지침.md' },
+    { id: 'd10', cat: 'team', title: '역사영화관 전담팀 통합 전략지침 v1.0', desc: '「역사영화관」 전용 6파트 · 3단계 확장 로드맵 · 역사 특화 QC 10항목 · 데스크탑(김실장) 분담', path: 'documents/역사영화관_전담팀_통합전략지침.md', doc: '역사영화관_전담팀_통합전략지침.md' },
+    { id: 'd11', cat: 'team', title: '「역사영화관」 단편영화형 교과 역사 통합기획안 v1.1', desc: '2022 개정 13단원·3단계 4축 로드맵·10분 단편영화 공식·제목/SEO 이중 그물·EP 01 파일럿', path: 'documents/역사채널_단편영화형_통합기획안.md', doc: '역사채널_단편영화형_통합기획안.md' },
 
     { id: 'q1', cat: 'qc', title: '전 채널 독립 검수 전담팀 (QC 본부) 운영지침 v1.0', desc: '4개 검수 파트 · 10대 하드 게이트 G-1~G-10 · 검수 도장 4줄 형식', path: 'documents/전채널_독립검수팀_운영지침.md', doc: '전채널_독립검수팀_운영지침.md' },
     { id: 'q2', cat: 'qc', title: '전 채널 가상 시청자 분석팀 (24인 시사회) 운영지침 v1.0', desc: '6그룹×4명 24인 패널 · 평가 항목 5종 · 표준 보고 카드', path: 'documents/가상시청자_분석팀_운영지침.md', doc: '가상시청자_분석팀_운영지침.md' },
@@ -389,13 +389,13 @@
 
   /* 초기 게시글 (2026-12-27 기준 예시 스냅샷 — 그대로 편집·삭제 가능) */
   const SEED_POSTS = [
-    { id: 'p1', kind: '지시', title: '하드 스톱 4종 — 아래 4가지는 반드시 확인 후 진행', author: '대표님', status: '진행', channel: 'all', floor: '7F', needs: '', pinned: true, createdAt: '2026-12-27T13:15:00',
+    { id: 'p1', kind: '지시', title: '하드 스톱 4종 — 아래 4가지는 반드시 확인 후 진행', author: '대표님', status: '진행', channel: 'all', floor: '8F', needs: '', pinned: true, createdAt: '2026-12-27T13:15:00',
       body: '① 로그인은 무조건 대표님께 직접 요청 (금고 비밀번호 대리 로그인 금지)\n② 새 뮤직비디오는 대표님 오류 점검·승인 뒤에만 업로드·발매\n③ Suno 좋아요(❤️)를 누르지 않은 곡은 먼저 물어본 뒤 진행\n④ 리치맨 포켓몬은 신태경 이사님 사전 컨펌 (데일리 뉴스는 요청 후 4시간 미회신 시 업로드)', comments: [] },
     { id: 'p2', kind: '공지', title: '독립 QC 본부 가동 — G-1~G-10 전부 PASS 전 업로드 금지', author: '김비서', status: '진행', channel: 'all', floor: '6F', needs: '', pinned: true, createdAt: '2026-12-27T13:20:00',
       body: '제작팀의 "다 됐어요"는 PASS가 아닙니다. 독립 QC 4파트(팩트·숫자·출처 / 비주얼·일관성 / 모바일 가독성·싱크·음향 / 권리·고지·하드 스톱)가 실제 산출물을 직접 열어 10대 하드 게이트를 전부 통과해야 보고·업로드 단계로 넘어갑니다. 하나라도 FAIL이면 즉시 제작팀 반려입니다.', comments: [] },
     { id: 'p3', kind: '검수', title: '가상 시청자 24인 블라인드 시사회 — 18/24 이상 추천 시 발행', author: '김비서', status: '진행', channel: 'all', floor: '6F', needs: '', createdAt: '2026-12-27T13:22:00',
       body: '6개 그룹 × 4명 = 24인 시뮬레이션(초등·10대 / 20대 MZ / 30대 실용파 / 40~50대 핵심층 / 60~70대 어르신 / 까다로운 비판가)으로 재미·유익·이탈 구간·혹평·개선안을 평가합니다.\n18명 이상 추천 = 발행 추천 / 14~17명 = 보완 후 발행 / 13명 이하 = 재구성. 항상 "가상 시청자 24인 시뮬레이션"임을 명시합니다.', comments: [] },
-    { id: 'p4', kind: '공지', title: '6개 채널 전담팀 체계 완비 (2026-12-27)', author: '김비서', status: '완료', channel: 'all', floor: '7F', createdAt: '2026-12-27T13:05:00',
+    { id: 'p4', kind: '공지', title: '6개 채널 전담팀 체계 완비 (2026-12-27)', author: '김비서', status: '완료', channel: 'all', floor: '8F', createdAt: '2026-12-27T13:05:00',
       body: '리치맨 포켓몬 · 같이가자 여행 · 러닝팝 · 새벽 레코드 · 오늘의 AI 브리핑 · 리치맨 컬렉터스 6개 채널 전부에 기획·취재/분석·제작·마케팅/홍보·독립 QA 전담팀 체계가 완비됐습니다.', comments: [] },
     { id: 'p5', kind: '할일', title: '러닝팝 ISSUE 18 본제작 v3 — 화요일 17:00 발행 목표', author: '김실장', status: '진행', channel: 'runningpop', floor: '2F', createdAt: '2026-12-27T13:10:00',
       body: 'ISSUE 18(20곡) 본제작 v3 진행 중. 노트북 Aside 매거진 제작 지시서 실행 · 화보 60장 · LOOK 14 교체 · 실제 판매 상품 디자인/색상/핏 일치 재구성 반영. 월요일 마감·검수를 거쳐 화요일 17:00 발행 목표입니다.',
@@ -416,7 +416,7 @@
       body: '서브폰 Meta Muse(꼼꼼이)가 만든 신곡 MV 최종본입니다. 새 MV는 대표님 오류 점검·승인 전에는 업로드·발매하지 않습니다.\n(예시 게시물 — @muse.ai 메일 자동 수집 흐름 시연)', comments: [] },
     { id: 'p13', kind: '공지', title: '오늘의 AI 브리핑 정기 편성 — 평일 08:00 본편 · 12:10 쇼츠', author: '김비서', status: '진행', channel: 'aibrief', floor: '1F', createdAt: '2026-12-27T09:00:00',
       body: '평일 매일 08:00 본편, 12:10 쇼츠. AI 취재/팩트체크 · 쉬운 해설 · 패키징 · 마케팅 · 독립 QA 팀이 매일 돌아갑니다.', comments: [] },
-    { id: 'p14', kind: '공유', title: '매일 09:30 키워드 자동화 — 제목 앞단·설명 첫 2줄·태그·훅 즉시 적용', author: '김비서', status: '진행', channel: 'all', floor: '7F', createdAt: '2026-12-27T09:30:00',
+    { id: 'p14', kind: '공유', title: '매일 09:30 키워드 자동화 — 제목 앞단·설명 첫 2줄·태그·훅 즉시 적용', author: '김비서', status: '진행', channel: 'all', floor: '8F', createdAt: '2026-12-27T09:30:00',
       body: '6개 채널 관련 키워드를 매일 09:30 조회·분석해 업로드에 바로 반영합니다. 낚시·과장·본문과 어긋나는 숫자는 뺍니다.', comments: [] }
   ];
 
@@ -450,7 +450,7 @@
 
   const TABS = [
     { id: 'home', label: '홈 · 대표실 종합', bn: '홈', ic: '🏛️' },
-    { id: 'floors', label: '7F 사옥 · 채널', bn: '사옥', ic: '🏢' },
+    { id: 'floors', label: '8F 사옥 · 채널', bn: '사옥', ic: '🏢' },
     { id: 'board', label: '공유 게시판 · 지시', bn: '게시판', ic: '📋' },
     { id: 'chat', label: '회의방', bn: '회의방', ic: '🗣️' },
     { id: 'calendar', label: '발행 캘린더', bn: '캘린더', ic: '📅' },
@@ -464,7 +464,7 @@
   /* ───────────────────────── 2. 상태 · 저장 · Firebase 어댑터 ───────────────────────── */
   let state = { posts: [], events: [], customResources: [], chat: [], team6: null, team7: null, team8: null };
   let qcState = { gates: {}, scope: '', fixed: '', unk: '', will: 18, fun: 8.0, use: 8.0 };
-  let ui = { tab: 'home', floorOpen: { '7F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' }, team7: {}, team8: {} };
+  let ui = { tab: 'home', floorOpen: { '8F': true, cancer: true }, board: { status: '', author: '', channel: '', floor: '' }, chat: { actor: '대표님', draft: '' }, cal: { y: 2026, m: 11, sel: '' }, res: { cat: '' }, team6: { date: '' }, team7: {}, team8: {} };
   const fb = { ready: false, ref: null };
   let storeMode = 'local';
 
@@ -647,12 +647,12 @@
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🎗️', title: '신규 기획실 · ' + PLANNED_ROOM.name, sub: '개설 전 · 1차 공식 출처 100% 인용 · 의료 안전 게이트 M-1~M-3', act: 'go-floor', id: '', floor: 'cancer' });
     }
     BACKLOG_ROOMS.forEach((p) => {
-      const extra = p.id === 'history' ? ['역사', '세계사', '경제사', '오일 쇼크'] : ['글로벌 바이크 매거진', '바이크', '오토바이', '바즐모', '바즐사', 'MotoGP', 'WSBK', '라이더', '신차'];
+      const extra = ['글로벌 바이크 매거진', '바이크', '오토바이', '바즐모', '바즐사', 'MotoGP', 'WSBK', '라이더', '신차'];
       const hay = [p.name, p.role, p.desc, p.concept.join(' '), p.safety.join(' '), (p.strength || []).join(' '), p.homeRole, '차기 후보', '백로그'].concat(extra).join(' ').toLowerCase();
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: p.mark, title: (p.id === 'bike' ? p.name : '차기 후보 · ' + p.name), sub: (p.id === 'bike' ? '신설 추진 · 겨울 런칭 · ' : '백로그 · ') + p.tagline, act: 'go-floor', id: '', floor: p.id });
     });
     FLOORS.forEach((f) => {
-      const hay = [f.id, f.name, f.role, f.desc, f.members.join(' '), f.duties.join(' '), f.cadence].join(' ').toLowerCase();
+      const hay = [f.id, f.name, f.role, f.desc, f.slogan || '', f.members.join(' '), f.duties.join(' '), f.cadence].join(' ').toLowerCase();
       if (hay.includes(s)) out.push({ group: '채널 · 층', icon: '🏛️', title: `${f.id} ${f.name}`, sub: f.role, act: 'go-channel', id: f.channels[0] === 'all' ? 'all' : f.channels[0], floor: f.id });
     });
     allResources().forEach((r) => {
@@ -772,7 +772,7 @@
       <div class="kpi-grid">
         <button class="kpi" style="--c:#e3b654" data-act="tab" data-tab="floors">
           <div class="kpi-label">🏢 운영 채널</div><div class="kpi-val">6<small>개 채널</small></div>
-          <div class="kpi-sub">7개 층 전담팀 가동 중 · 신규 기획실 1개 준비 중</div>
+          <div class="kpi-sub">8층 사옥 · 8개 층 가동 중 · 역사영화관 준비중 · 신규 기획실 1개</div>
         </button>
         <button class="kpi" style="--c:#5aa2ff" data-act="tab" data-tab="board" data-status="진행">
           <div class="kpi-label">🔵 진행 중</div><div class="kpi-val">${active}<small>건</small></div>
@@ -796,9 +796,9 @@
     const hero = `
       <section class="hero">
         <div class="hero-txt">
-          <div class="hero-eyebrow">RICHMAN COMPANY · 7F HQ BOARD</div>
+          <div class="hero-eyebrow">RICHMAN COMPANY · 8F HQ BOARD</div>
           <h1>리치맨 컴퍼니</h1>
-          <p class="hero-sub">대표실 종합 — 6개 채널 · 7개 층이 한곳에서 돌아갑니다. 대표님은 여기서 모든 것을 봅니다.</p>
+          <p class="hero-sub">대표실 종합 — 6개 운영 채널 + 「역사영화관」 준비중 · 8개 층이 한곳에서 돌아갑니다. 대표님은 여기서 모든 것을 봅니다.</p>
           <div class="hero-meta"><span>📅 ${esc(dateStr)}</span><span>🟢 ${esc(modeLabel)}</span><span>🛡️ QC G-1~G-10 · 24인 시사회</span></div>
         </div>
         <div class="tower" aria-label="층별 바로가기">
@@ -823,9 +823,11 @@
       const ch = chs[0] || null;
       const cnt = state.posts.filter((p) => p.floor === f.id && p.status !== '완료').length;
       const conf = state.posts.filter((p) => p.floor === f.id && p.status === '컨펌').length;
-      const roleText = chs.length > 1
-        ? chs.map((c) => c.short + ' ' + c.handle).join(' · ') + ' — ' + f.cadence
-        : (ch ? ch.handle + ' · ' + ch.cadence : f.role);
+      const roleText = f.id === '7F'
+        ? '🎬 「역사영화관」 정식 편입(준비중) — “교과서 역사가 단편영화로 흐른다”'
+        : (chs.length > 1
+          ? chs.map((c) => c.short + ' ' + c.handle).join(' · ') + ' — ' + f.cadence
+          : (ch ? ch.handle + ' · ' + ch.cadence : f.role));
       // 홈에서 각 채널 유튜브로 원클릭 이동 (아코디언 안에 들어가지 않고 바로 열기)
       const ytLinks = chs.filter((c) => c.url).map((c) => `<a class="fm-yt" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(c.name)} · ${esc(c.handle)}" aria-label="${esc(c.name)} 유튜브 채널 새 창으로 열기">▶ ${esc(c.short)} 유튜브 ↗</a>`).join('');
       return `<div class="floor-mini${ytLinks ? ' has-links' : ''}" style="--c:${f.accent}">
@@ -869,8 +871,8 @@
         ${needHtml}
       </section>
       <section class="sec">
-        <div class="sec-head"><div><h2>🏢 층별 · 채널 한눈에</h2><div class="sec-sub">7F 대표실부터 1F Muse 허브까지 — 누르면 그 층이 열립니다</div></div>
-          <button class="btn sm ghost" data-act="tab" data-tab="floors">7F 사옥 전체 보기 →</button></div>
+        <div class="sec-head"><div><h2>🏢 층별 · 채널 한눈에</h2><div class="sec-sub">8F 대표실부터 1F Muse 허브까지 — 누르면 그 층이 열립니다</div></div>
+          <button class="btn sm ghost" data-act="tab" data-tab="floors">8F 사옥 전체 보기 →</button></div>
         ${floorGrid}
       </section>
       <section class="sec">
@@ -880,7 +882,7 @@
       </section>`;
   }
 
-  /* ───────────────────────── 8. 뷰: 7F 사옥 · 채널 ───────────────────────── */
+  /* ───────────────────────── 8. 뷰: 8F 사옥 · 채널 ───────────────────────── */
   function channelCard(c) {
     return `<div class="ch-card" style="--c:${c.accent}">
       <div class="ch-top">
@@ -918,11 +920,18 @@
         <button class="btn sm" data-act="tab" data-tab="resources" data-rescat="tech">@muse.ai 연동 가이드 보기 →</button>
       </div>`;
     }
+    if (f.id === '7F') {
+      extras = `<div class="kv" style="margin-top:10px">
+        <div class="kv-k">슬로건 · 핵심 포지셔닝</div>
+        <div class="kv-v"><b>“${esc(f.slogan)}”</b><br>“시험 볼 때 장면이 그대로 떠오르는 단편영화형 교과 역사” — 고증·선행자료수집(하드 블록) → 10분 단편영화 + 3줄 기억 카드 → QC v2.2(역사 특화 10항목) → 24인 시사회</div>
+      </div>
+      <div class="btn-row"><button class="btn sm primary" data-act="goto-res" data-id="d10" data-cat="team">📘 역사영화관 전담팀 통합 전략지침 v1.0 보기 →</button></div>`;
+    }
     return `<section class="floor card" id="floor-${f.id}" style="--c:${f.accent}">
       <button class="floor-head" data-act="floor" data-floor="${f.id}">
         <div class="floor-num">${f.id}</div>
         <div class="floor-main">
-          <div class="floor-name">${f.mark} ${esc(f.name)}</div>
+          <div class="floor-name">${f.mark} ${esc(f.name)}${f.badge ? ` <span class="chip" style="--c:${f.accent}">${esc(f.badge)}</span>` : ''}</div>
           <div class="floor-role">${esc(f.role)}</div>
           <div class="floor-tags">${f.members.map((m) => `<span class="mini-tag">${esc(m)}</span>`).join('')}</div>
         </div>
@@ -1007,7 +1016,7 @@
   function renderFloors() {
     return `
       <div class="page-head">
-        <div><h1>🏢 7F 사옥 · 채널</h1><p>7층부터 1층까지 — 층을 누르면 역할 · 담당 AI · 진행 작업 · 발행 주기 · 유튜브 링크가 펼쳐집니다. 맨 아래에는 <b>신규 기획실</b>과 <b>차기 후보(백로그)</b>가 있습니다.</p></div>
+        <div><h1>🏢 8F 사옥 · 채널</h1><p>8층부터 1층까지 — 층을 누르면 역할 · 담당 AI · 진행 작업 · 발행 주기 · 유튜브 링크가 펼쳐집니다. 맨 아래에는 <b>신규 기획실</b>과 <b>차기 후보(백로그)</b>가 있습니다.</p></div>
       </div>
       <div class="floor-list">${FLOORS.map(renderFloorCard).join('')}${renderPlannedCard()}${BACKLOG_ROOMS.map(renderBacklogCard).join('')}</div>
       <section class="sec">
@@ -1344,7 +1353,7 @@
     const msgs = (state.chat || []).slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id || '').localeCompare(String(b.id || '')));
     return `
       <div class="page-head">
-        <div><h1>🏢 회의방</h1><p>대표님과 AI 팀이 7F 회의방에서 지시·보고를 주고받습니다. 메시지는 실시간으로 공유되고, 상태 태그를 눌러 <b>대기 → 전달됨 → 완료</b>로 바꿉니다.</p></div>
+        <div><h1>🏢 회의방</h1><p>대표님과 AI 팀이 8F 회의방에서 지시·보고를 주고받습니다. 메시지는 실시간으로 공유되고, 상태 태그를 눌러 <b>대기 → 전달됨 → 완료</b>로 바꿉니다.</p></div>
         <div class="page-actions">${msgs.length ? `<button class="btn sm danger" data-act="chat-clear">전체 지우기</button>` : ''}</div>
       </div>
       <div class="chat-banner">ℹ️ 외부 AI(꼼꼼이=@muse.ai 메일, 김비서·김실장·어사이드=브리지)는 자동 연동 시 순차 답글이 달립니다.</div>
@@ -1897,7 +1906,7 @@
         ${logoSvg('side')}
         <div><div class="brand-name">리치맨 컴퍼니</div><div class="brand-sub">RICHMAN COMPANY</div></div>
       </div>
-      <div class="nav-label">7F 사옥 보드 · 대표실</div>
+      <div class="nav-label">8F 사옥 보드 · 대표실</div>
       <nav class="nav">
         ${TABS.map((t) => `<button class="nav-item ${ui.tab === t.id ? 'on' : ''}" data-act="tab" data-tab="${t.id}">
           <span class="ic">${t.ic}</span><span>${esc(t.label)}</span>
@@ -2037,7 +2046,7 @@
     const author = $('#npAuthor').value;
     const p = {
       id: genId('p'), kind: $('#npKind').value, title: title, body: ($('#npBody').value || '').trim(),
-      author: author, status: $('#npStatus').value, channel: channel, floor: channel === 'all' ? ($('#npKind').value === '검수' ? '6F' : '7F') : CH_FLOOR[channel],
+      author: author, status: $('#npStatus').value, channel: channel, floor: channel === 'all' ? ($('#npKind').value === '검수' ? '6F' : '8F') : CH_FLOOR[channel],
       needs: $('#npNeeds').value, pinned: $('#npPinned').value === '1', createdAt: new Date().toISOString(), comments: []
     };
     try { localStorage.setItem(LSK.author, author); } catch (e) {}

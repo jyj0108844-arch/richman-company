@@ -306,6 +306,7 @@ ul { margin: 0; padding: 0; }
 .tower-floor:nth-child(5) { width: 140px; }
 .tower-floor:nth-child(6) { width: 132px; }
 .tower-floor:nth-child(7) { width: 124px; }
+.tower-floor:nth-child(8) { width: 116px; }
 
 /* ---------- KPI ---------- */
 .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
