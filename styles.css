@@ -1,5 +1,5 @@
 /* ==========================================================================
-   리치맨 컴퍼니 · 9F 사옥 보드 — styles.css
+   리치맨 컴퍼니 · 10F 사옥 보드 — styles.css
    ========================================================================== */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -308,6 +308,7 @@ ul { margin: 0; padding: 0; }
 .tower-floor:nth-child(7) { width: 124px; }
 .tower-floor:nth-child(8) { width: 116px; }
 .tower-floor:nth-child(9) { width: 108px; }
+.tower-floor:nth-child(10) { width: 100px; }
 
 /* ---------- KPI ---------- */
 .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
