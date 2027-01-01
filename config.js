@@ -39,6 +39,17 @@ window.RC_CONFIG = {
   /* Realtime Database 안에서 이 보드가 쓰는 최상위 노드 */
   dbRoot: 'richman_company_v1',
 
+  /* Firebase Auth — 2027-01-01 대표님 승인 보안 전환 준비 (본인 Google 계정 전용 · 익명 차단)
+   *  · mode: 'anonymous' (현재 기본값 — 기존처럼 익명 로그인으로 실시간 동기화)
+   *          'google'    (콘솔 준비 완료 후 전환 — Google 로그인 + 허용 이메일만 통과, 익명 로그인 호출 안 함)
+   *  · 전환 순서: ① Authentication > Google 사용 설정 → ② Realtime Database richman_company_v1 규칙을
+   *    이메일 화이트리스트로 교체 → ③ 이 값만 'google' 로 바꿔 재발포
+   *  · allowedEmailSha256 = 허용할 Google 계정 이메일(소문자)의 SHA-256 hex — 이메일 원문을 공개 파일에 쓰지 않기 위함 */
+  auth: {
+    mode: 'anonymous',
+    allowedEmailSha256: 'b247735c503c33787c198e3eefb93eee0a93332942c11536181e0efac6bff98d'
+  },
+
   /* GitHub Pages 등에 올린 뒤 true 로 바꾸면 자료실의 문서가 docs/ 링크로 열립니다. */
   deployed: false
 };

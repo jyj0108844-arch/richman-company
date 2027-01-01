@@ -538,63 +538,120 @@
     });
   }
 
+  /* ── Firebase Auth 모드 (2027-01-01 대표님 승인 보안 전환 준비) ─────────────
+   *  CFG.auth.mode === 'google' → 익명 로그인(signInAnonymously)을 호출하지 않고
+   *                               Google 로그인 + 허용 이메일(해시 비교)만 통과
+   *  기본값 'anonymous'         → 기존과 100% 동일한 동작 (사이트 먹통 방지)
+   *  콘솔(① Google 사용 설정 ② richman_company_v1 규칙 교체) 준비가 끝난 뒤
+   *  config.js 의 auth.mode 만 'google' 로 바꿔 재배포하면 전환됩니다. */
+  function fbAuthMode() { return (CFG.auth && CFG.auth.mode) || 'anonymous'; }
+  function fbEmailAllowed(user) {
+    const a = CFG.auth || {};
+    const email = String((user && user.email) || '').trim().toLowerCase();
+    if (!email) return false;
+    if (a.allowedEmailSha256) return sha256(email) === String(a.allowedEmailSha256).trim().toLowerCase();
+    if (Array.isArray(a.allowedEmails)) return a.allowedEmails.some((e) => String(e).trim().toLowerCase() === email);
+    return false;
+  }
+  let fbGateMsg = '';
+
+  async function ensureFirebaseSdk() {
+    if (window.firebase && firebase.apps && firebase.apps.length) return;
+    const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadScript(V + 'firebase-app-compat.js');
+    await loadScript(V + 'firebase-auth-compat.js');
+    await loadScript(V + 'firebase-database-compat.js');
+    if (!window.firebase) throw new Error('firebase sdk 없음');
+    if (!firebase.apps.length) firebase.initializeApp(CFG.firebase);
+  }
+
+  async function fbGoogleSignIn() {
+    try {
+      if (!CFG.firebase || !CFG.firebase.databaseURL) { toast('Firebase 설정이 없습니다'); return; }
+      await ensureFirebaseSdk();
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await firebase.auth().signInWithPopup(provider);
+    } catch (e) {
+      console.warn('Google 로그인 실패:', e && e.code);
+      toast('Google 로그인 실패: ' + ((e && e.code) || '다시 시도해 주세요'));
+    }
+  }
+
+  function fbAttach() {
+    if (fb.ready) return;
+    fb.ref = firebase.database().ref(CFG.dbRoot);
+    fb.ready = true; storeMode = 'firebase';
+    let firstPosts = true, firstEvents = true, firstRes = true;
+    let lastPostsJson = JSON.stringify(state.posts), lastEventsJson = JSON.stringify(state.events), lastResJson = JSON.stringify(state.customResources);
+    fb.ref.child('posts').on('value', (snap) => {
+      const v = snap.val();
+      if (v) {
+        const list = objToList(v);
+        const j = JSON.stringify(list);
+        if (j !== lastPostsJson) { lastPostsJson = j; state.posts = list; saveLocal(); render(); }
+      } else if (firstPosts && state.posts.length) {
+        const obj = {}; state.posts.forEach((p) => { obj[p.id] = p; });
+        fb.ref.child('posts').set(obj).catch((e) => console.warn(e));
+      }
+      firstPosts = false;
+    });
+    fb.ref.child('events').on('value', (snap) => {
+      const v = snap.val();
+      if (v) { const list = objToList(v); const j = JSON.stringify(list); if (j !== lastEventsJson) { lastEventsJson = j; state.events = list; saveLocal(); render(); } }
+      else if (firstEvents && state.events.length) { const obj = {}; state.events.forEach((ev) => { obj[ev.id] = ev; }); fb.ref.child('events').set(obj).catch(() => {}); }
+      firstEvents = false;
+    });
+    fb.ref.child('customResources').on('value', (snap) => {
+      const v = snap.val();
+      if (v) { const list = objToList(v); const j = JSON.stringify(list); if (j !== lastResJson) { lastResJson = j; state.customResources = list; saveLocal(); render(); } }
+      else if (firstRes && state.customResources.length) { const obj = {}; state.customResources.forEach((r) => { obj[r.id] = r; }); fb.ref.child('customResources').set(obj).catch(() => {}); }
+      firstRes = false;
+    });
+    /* 회의방 — chat/messages 실시간 읽기 (쓰기는 메시지 추가·상태·삭제 시 개별 반영) */
+    let lastChatJson = JSON.stringify(state.chat);
+    fb.ref.child('chat/messages').on('value', (snap) => {
+      const list = objToList(snap.val()).slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+      const j = JSON.stringify(list);
+      if (j !== lastChatJson) { lastChatJson = j; state.chat = list; saveLocal(); if (ui.tab === 'chat') render(true); }
+    });
+    /* 팀6 · 전 채널 일일 분석팀 — 매일 09:10 KST 자동 분석 결과 (읽기 전용) */
+    fb.ref.child('team6').on('value', (s) => { state.team6 = s.val() || null; render(); });
+    /* 팀7 · 법무·컴플라이언스팀 — 업로드 전 6대 영역 체크리스트·에스컬레이션·AI 음악 매뉴얼 (읽기 전용) */
+    fb.ref.child('team7').on('value', (s) => { state.team7 = s.val() || null; if (ui.tab === 'team7') render(true); });
+    /* 팀8 · 댓글·커뮤니티 소통팀 — 일일 미답변 댓글 스캔·답변 초안·소재 (읽기 전용) */
+    fb.ref.child('team8').on('value', (s) => { state.team8 = s.val() || null; if (ui.tab === 'team8') render(true); });
+    fb.ref.child('meta').update({ updatedAt: Date.now(), version: CFG.version }).catch(() => {});
+    updateModeBadge();
+  }
+
   async function initFirebase() {
     if (!CFG.firebase || !CFG.firebase.databaseURL) return;
     try {
-      const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
-      await loadScript(V + 'firebase-app-compat.js');
-      await loadScript(V + 'firebase-auth-compat.js');
-      await loadScript(V + 'firebase-database-compat.js');
-      if (!window.firebase) throw new Error('firebase sdk 없음');
-      if (!firebase.apps.length) firebase.initializeApp(CFG.firebase);
-      try { await firebase.auth().signInAnonymously(); } catch (e) { console.warn('익명 로그인 실패(규칙 확인):', e && e.code); }
-      fb.ref = firebase.database().ref(CFG.dbRoot);
-      fb.ready = true; storeMode = 'firebase';
-      let firstPosts = true, firstEvents = true, firstRes = true;
-      let lastPostsJson = JSON.stringify(state.posts), lastEventsJson = JSON.stringify(state.events), lastResJson = JSON.stringify(state.customResources);
-      fb.ref.child('posts').on('value', (snap) => {
-        const v = snap.val();
-        if (v) {
-          const list = objToList(v);
-          const j = JSON.stringify(list);
-          if (j !== lastPostsJson) { lastPostsJson = j; state.posts = list; saveLocal(); render(); }
-        } else if (firstPosts && state.posts.length) {
-          const obj = {}; state.posts.forEach((p) => { obj[p.id] = p; });
-          fb.ref.child('posts').set(obj).catch((e) => console.warn(e));
-        }
-        firstPosts = false;
-      });
-      fb.ref.child('events').on('value', (snap) => {
-        const v = snap.val();
-        if (v) { const list = objToList(v); const j = JSON.stringify(list); if (j !== lastEventsJson) { lastEventsJson = j; state.events = list; saveLocal(); render(); } }
-        else if (firstEvents && state.events.length) { const obj = {}; state.events.forEach((ev) => { obj[ev.id] = ev; }); fb.ref.child('events').set(obj).catch(() => {}); }
-        firstEvents = false;
-      });
-      fb.ref.child('customResources').on('value', (snap) => {
-        const v = snap.val();
-        if (v) { const list = objToList(v); const j = JSON.stringify(list); if (j !== lastResJson) { lastResJson = j; state.customResources = list; saveLocal(); render(); } }
-        else if (firstRes && state.customResources.length) { const obj = {}; state.customResources.forEach((r) => { obj[r.id] = r; }); fb.ref.child('customResources').set(obj).catch(() => {}); }
-        firstRes = false;
-      });
-      /* 회의방 — chat/messages 실시간 읽기 (쓰기는 메시지 추가·상태·삭제 시 개별 반영) */
-      let lastChatJson = JSON.stringify(state.chat);
-      fb.ref.child('chat/messages').on('value', (snap) => {
-        const list = objToList(snap.val()).slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id || '').localeCompare(String(b.id || '')));
-        const j = JSON.stringify(list);
-        if (j !== lastChatJson) { lastChatJson = j; state.chat = list; saveLocal(); if (ui.tab === 'chat') render(true); }
-      });
-      /* 팀6 · 전 채널 일일 분석팀 — 매일 09:10 KST 자동 분석 결과 (읽기 전용) */
-      fb.ref.child('team6').on('value', (s) => { state.team6 = s.val() || null; render(); });
-      /* 팀7 · 법무·컴플라이언스팀 — 업로드 전 6대 영역 체크리스트·에스컬레이션·AI 음악 매뉴얼 (읽기 전용) */
-      fb.ref.child('team7').on('value', (s) => { state.team7 = s.val() || null; if (ui.tab === 'team7') render(true); });
-      /* 팀8 · 댓글·커뮤니티 소통팀 — 일일 미답변 댓글 스캔·답변 초안·소재 (읽기 전용) */
-      fb.ref.child('team8').on('value', (s) => { state.team8 = s.val() || null; if (ui.tab === 'team8') render(true); });
-      fb.ref.child('meta').update({ updatedAt: Date.now(), version: CFG.version }).catch(() => {});
-      updateModeBadge();
+      await ensureFirebaseSdk();
+      const auth = firebase.auth();
+      if (fbAuthMode() === 'google') {
+        /* Google 로그인 전용 — 익명 로그인 호출 없음. 허용 이메일만 실시간 연결 */
+        auth.onAuthStateChanged((user) => {
+          if (user && fbEmailAllowed(user)) { fbGateMsg = ''; fbAttach(); render(); return; }
+          if (user) { fbGateMsg = '허용된 대표님 Google 계정이 아닙니다 — 자동 로그아웃했습니다.'; auth.signOut(); }
+          else if (!fbGateMsg) { fbGateMsg = 'Google 로그인 후 실시간 공유가 연결됩니다.'; }
+          fb.ready = false; storeMode = 'local'; updateModeBadge(); render();
+        });
+        return;
+      }
+      try { await auth.signInAnonymously(); } catch (e) { console.warn('익명 로그인 실패(규칙 확인):', e && e.code); }
+      fbAttach();
     } catch (e) {
       console.warn('Firebase 연결 실패 — 로컬 모드 유지:', e);
       storeMode = 'local'; updateModeBadge();
     }
+  }
+
+  /* Google 로그인 전용 모드에서만 보이는 상단 안내 배지 (mode 'anonymous' 에서는 빈 문자열) */
+  function authGateHtml() {
+    if (fbAuthMode() !== 'google' || (storeMode === 'firebase' && fb.ready)) return '';
+    return `<div class="auth-gate" style="--c:#5aa2ff"><div class="ag-txt"><b>🔐 실시간 공유 — 대표님 Google 로그인 필요</b><span>${esc(fbGateMsg || 'Google 로그인 후 실시간 공유가 연결됩니다. (익명 로그인 차단)')}</span></div><button class="btn sm primary" data-act="fb-google-signin">Google로 로그인</button></div>`;
   }
 
   function updateModeBadge() {
@@ -2052,7 +2109,7 @@
       case 'team8': html = renderTeam8(); break;
       default: html = renderHome();
     }
-    v.innerHTML = html;
+    v.innerHTML = authGateHtml() + html;
     if (ui.tab === 'board') {
       const sel = $('#boardChannel'); if (sel) sel.addEventListener('change', (e) => { ui.board.channel = e.target.value; render(true); });
     }
@@ -2322,6 +2379,8 @@
         if (!window.confirm(`"${r.title}" 링크를 삭제할까요?`)) return;
         state.customResources = state.customResources.filter((x) => x.id !== id); saveLocal(); fbRemove('customResources/' + id); toast('삭제됐어요'); render(); break;
       }
+      case 'fb-google-signin':
+        fbGoogleSignIn(); break;
       case 'goto-res':
         ui.res.cat = t.dataset.cat || ''; switchTab('resources'); closeSearch(); break;
       case 'goto-gate':
