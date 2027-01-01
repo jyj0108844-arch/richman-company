@@ -1,5 +1,5 @@
 /* ==========================================================================
-   리치맨 컴퍼니 · 7F 사옥 보드 — styles.css
+   리치맨 컴퍼니 · 9F 사옥 보드 — styles.css
    ========================================================================== */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -307,6 +307,7 @@ ul { margin: 0; padding: 0; }
 .tower-floor:nth-child(6) { width: 132px; }
 .tower-floor:nth-child(7) { width: 124px; }
 .tower-floor:nth-child(8) { width: 116px; }
+.tower-floor:nth-child(9) { width: 108px; }
 
 /* ---------- KPI ---------- */
 .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
@@ -459,6 +460,24 @@ ul { margin: 0; padding: 0; }
 .mgid { flex: 0 0 auto; min-width: 42px; text-align: center; font-size: 12px; font-weight: 800; padding: 4px 7px; border-radius: 9px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); border: 1px solid color-mix(in srgb, var(--c) 42%, transparent); }
 .med-txt { display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; line-height: 1.5; }
 .med-txt span { font-size: 11.5px; color: var(--muted); }
+/* ---------- 8F YUNGPOP MUSIC 레이블 — 조직 카드 ---------- */
+.ylab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ylab-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 11.5px; font-weight: 800; }
+.ylab-flow span { padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--c) 12%, var(--surface2)); border: 1px solid color-mix(in srgb, var(--c) 34%, var(--border)); }
+.ylab-flow i { font-style: normal; color: var(--dim); }
+.ylab-card { padding: 12px 13px; border-radius: 13px; background: color-mix(in srgb, var(--lc) 9%, var(--surface2)); border: 1px solid color-mix(in srgb, var(--lc) 34%, var(--border)); min-width: 0; }
+.ylab-card.ylab-wide { grid-column: 1 / -1; }
+.ylab-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; }
+.ylab-head b { font-size: 13px; font-weight: 800; }
+.ylab-head span { font-size: 10.5px; font-weight: 800; letter-spacing: .7px; color: var(--lc); }
+.ylab-card p { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.ylab-card p b { color: var(--text); }
+.ylab-sub { margin-top: 7px; font-size: 10.5px; line-height: 1.45; color: var(--dim); word-break: break-all; }
+.ylab-genres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ylab-genre { display: flex; gap: 7px; align-items: flex-start; padding: 8px 9px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); min-width: 0; }
+.ylab-genre .yn { flex: 0 0 auto; color: var(--c); font-weight: 800; font-size: 11.5px; line-height: 1.5; }
+.ylab-genre .yt { display: block; font-size: 12px; font-weight: 800; line-height: 1.4; }
+.ylab-genre .yd { display: block; font-size: 11px; color: var(--muted); line-height: 1.4; }
 
 /* ---------- 게시판 ---------- */
 .seg-row { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -607,6 +626,8 @@ ul { margin: 0; padding: 0; }
 .res-title { font-size: 14px; font-weight: 780; margin-top: 5px; line-height: 1.4; }
 .res-desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.55; }
 .res-path { font-size: 11px; color: var(--dim); margin-top: 6px; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+.res-meta { margin-top: 7px; padding: 6px 9px; border-radius: 9px; font-size: 11.5px; line-height: 1.5; color: var(--muted); background: var(--surface2); border: 1px dashed var(--border2); }
+.res-meta b { color: var(--text); font-weight: 700; }
 .res-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
 
 /* ---------- 모달 ---------- */
@@ -742,6 +763,8 @@ ul { margin: 0; padding: 0; }
   .kpi-val { font-size: 23px; }
   .floor-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .kv-grid { grid-template-columns: 1fr; }
+  .ylab-grid { grid-template-columns: 1fr; }
+  .ylab-genres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .principle-grid { grid-template-columns: 1fr; }
   .qc-cols { grid-template-columns: 1fr; }
   .aud-grid { grid-template-columns: 1fr; }
@@ -781,6 +804,7 @@ ul { margin: 0; padding: 0; }
   .topbar-actions .icon-btn { width: 36px; height: 36px; font-size: 15px; }
   .kpi-val { font-size: 21px; }
   .floor-mini-grid { grid-template-columns: 1fr 1fr; }
+  .ylab-genres { grid-template-columns: 1fr; }
   .fm-role { min-height: 0; }
   .fm-top { gap: 6px; }
   .fm-num { min-width: 32px; padding: 3px 6px; font-size: 12px; }
